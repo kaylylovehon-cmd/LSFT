@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Anuphan", "IBM Plex Sans Thai", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --color-paper: #faf8f5;
+  --color-surface: #ffffff;
+  --color-raised: #f3eee7;
+  --color-ink: #1f1b16;
+  --color-ink-2: #5a5148;
+  --color-ink-3: #786f64;
+  --color-line: #1f1b1617;
+  --color-line-strong: #1f1b1629;
+
+  --color-brand: #b3141c;
+  --color-brand-deep: #8a0f15;
+  --color-brand-soft: #fbeceb;
+  --color-maroon: #2b0a0c;
+  --color-gold: #c9a24e;
+
+  --color-good: #15803d;
+  --color-good-soft: #e9f6ee;
+  --color-bad: #c2261d;
+  --color-bad-soft: #fcebea;
+  --color-warn: #a35a06;
+  --color-warn-soft: #fdf3e4;
+  --color-info: #1d4ed8;
+  --color-info-soft: #ebf0fd;
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-paper);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(31, 27, 22, 0.2);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-brand);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.press {
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.press:active {
+  transform: scale(0.98);
+}
+
+@media print {
+  body {
+    background-color: #ffffff !important;
+    color: #1f1b16 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

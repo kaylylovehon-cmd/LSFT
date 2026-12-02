@@ -1,0 +1,2205 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบเปิดเผยข้อมูลการเงินและงบประมาณพรรคการเมือง | Financial Transparency</title>
+    
+    <!-- Google Fonts: Prompt & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#0A0A0A',
+                        charcoal: '#141414',
+                        charcoalLight: '#1E1E1E',
+                        gold: {
+                            DEFAULT: '#D4AF37',
+                            light: '#F3E5AB',
+                            dark: '#997A15',
+                            muted: 'rgba(212, 175, 55, 0.15)'
+                        }
+                    },
+                    boxShadow: {
+                        'gold-glow': '0 0 20px rgba(212, 175, 55, 0.12)',
+                        'gold-glow-strong': '0 0 25px rgba(212, 175, 55, 0.25)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            background-color: #0A0A0A;
+            color: #F5F5F5;
+            overflow-x: hidden;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0A0A0A;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2A2A2A;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #D4AF37;
+        }
+
+        .gold-gradient-text {
+            background: linear-gradient(135deg, #F3E5AB 0%, #D4AF37 50%, #AA820A 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gold-border-subtle {
+            border: 1px solid rgba(212, 175, 55, 0.2);
+        }
+
+        .gold-border-active {
+            border: 1px solid rgba(212, 175, 55, 0.55);
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        @media print {
+            body {
+                background-color: #0A0A0A !important;
+                color: #FFFFFF !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-gold selection:text-obsidian">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-obsidian/95 backdrop-blur-md border-b border-gold/20 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-4 gap-4">
+                
+                <!-- Brand & Party Crest -->
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-gold/25 via-gold/10 to-obsidian border border-gold/50 flex items-center justify-center shadow-gold-glow shrink-0">
+                        <i data-lucide="landmark" class="w-6 h-6 text-gold"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-gold/15 text-gold border border-gold/30">Transparency Portal</span>
+                            <span class="text-xs text-neutral-400">งบประมาณปี 2569</span>
+                        </div>
+                        <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">พรรคก้าวหน้าพัฒนาชาติ</h1>
+                    </div>
+                </div>
+
+                <!-- Role Mode Switcher (Public Viewer vs Admin) -->
+                <div class="flex items-center gap-2 bg-charcoal p-1.5 rounded-xl border border-neutral-800 self-start md:self-auto">
+                    <button onclick="setRoleMode('public')" id="btn-mode-public" class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-gold text-obsidian shadow-sm cursor-pointer">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                        <span>ผู้ชมทั่วไป</span>
+                    </button>
+                    <button onclick="setRoleMode('admin')" id="btn-mode-admin" class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-neutral-400 hover:text-white cursor-pointer">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        <span>ผู้ดูแลระบบ (Admin)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2 Main Navigation Tabs -->
+            <nav class="flex space-x-2 overflow-x-auto pb-0 -mb-px" aria-label="Main Tabs">
+                <button onclick="switchMainTab('budget')" id="main-tab-budget" class="group inline-flex items-center gap-2.5 py-3.5 px-5 border-b-2 border-gold text-gold font-semibold text-sm sm:text-base whitespace-nowrap transition-all cursor-pointer">
+                    <i data-lucide="pie-chart" class="w-4 h-4"></i>
+                    <span>งบประมาณ & ความคืบหน้าโครงการ</span>
+                </button>
+                <button onclick="switchMainTab('finance')" id="main-tab-finance" class="group inline-flex items-center gap-2.5 py-3.5 px-5 border-b-2 border-transparent text-neutral-400 hover:text-neutral-200 hover:border-neutral-700 font-medium text-sm sm:text-base whitespace-nowrap transition-all cursor-pointer">
+                    <i data-lucide="coins" class="w-4 h-4"></i>
+                    <span>งบการเงิน</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Admin Mode Banner -->
+    <div id="admin-banner" class="hidden bg-gradient-to-r from-gold/20 via-gold/10 to-transparent border-b border-gold/30 py-2.5 px-4 no-print">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <div class="flex items-center gap-2 text-gold-light">
+                <i data-lucide="key-round" class="w-4 h-4 text-gold shrink-0"></i>
+                <span>คุณกำลังใช้งานใน <strong>โหมดผู้ดูแลระบบ (Admin)</strong> — บันทึกวัน เวลา ชื่อผู้อัปเดต และประวัติการลบทุกครั้ง</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2 bg-obsidian/80 px-3 py-1 rounded-lg border border-gold/30">
+                    <span class="text-xs text-neutral-400">ชื่อผู้ใช้งาน Admin ปัจจุบัน:</span>
+                    <input type="text" id="global-admin-name" value="เหรัญญิกพรรค (Admin)" oninput="syncGlobalAdminName(this.value)" class="bg-transparent text-xs font-semibold text-gold-light focus:outline-none w-44 border-b border-gold/40">
+                </div>
+                <button onclick="resetDemoData()" class="text-xs text-neutral-300 hover:text-gold underline transition-colors cursor-pointer">
+                    รีเซ็ตข้อมูลตัวอย่าง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- =================================================================== -->
+        <!-- MAIN TAB 1: งบประมาณ & ความคืบหน้าโครงการ (STATE BUDGET ONLY)        -->
+        <!-- =================================================================== -->
+        <section id="view-budget" class="space-y-6">
+            
+            <!-- Header & Admin Button -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="px-2.5 py-0.5 rounded bg-gold/15 text-gold text-xs font-medium border border-gold/30">เงินอุดหนุนจากรัฐ 100% + งบจัดสรรเพิ่ม</span>
+                        <span class="text-xs text-neutral-400">บันทึกวัน เวลา และชื่อผู้อัปเดตทุกรายการ</span>
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-white">งบประมาณ & ความคืบหน้าโครงการ</h2>
+                    <p class="text-sm text-neutral-400 mt-0.5">แสดงวงเงินงบประมาณจากรัฐที่ตั้งไว้ เปรียบเทียบยอดใช้จ่ายจริง และประวัติการอัปเดตความคืบหน้า</p>
+                </div>
+                <button id="btn-add-project" onclick="openProjectModal()" class="hidden items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold text-sm transition-all shadow-gold-glow cursor-pointer shrink-0">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>+ เพิ่มโครงการใหม่</span>
+                </button>
+            </div>
+
+            <!-- 3 Summary KPI Cards (State Budget Only) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Card 1: Total State Budget Allocated -->
+                <div class="bg-charcoal rounded-2xl p-5 gold-border-subtle relative overflow-hidden">
+                    <div class="flex items-center justify-between text-neutral-400 text-xs font-medium uppercase tracking-wider mb-2">
+                        <span>งบประมาณจากรัฐที่ได้รับจัดสรรทั้งหมด</span>
+                        <div class="w-8 h-8 rounded-lg bg-gold/15 flex items-center justify-center text-gold">
+                            <i data-lucide="landmark" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="kpi-state-total-budget" class="text-2xl sm:text-3xl font-bold font-mono tabular-nums gold-gradient-text">0.00 LSD</div>
+                    <p class="mt-2 text-xs text-neutral-400">วงเงินตั้งต้นที่ได้รับอนุมัติจากรัฐรวมทุกโครงการ</p>
+                </div>
+
+                <!-- Card 2: Actual Spent from State Budget -->
+                <div class="bg-charcoal rounded-2xl p-5 border border-neutral-800/90 relative overflow-hidden">
+                    <div class="flex items-center justify-between text-neutral-400 text-xs font-medium uppercase tracking-wider mb-2">
+                        <span>ใช้จ่ายจริงแล้ว (เชื่อมโยงจากงบการเงิน)</span>
+                        <div class="w-8 h-8 rounded-lg bg-sky-500/10 flex items-center justify-center text-sky-400">
+                            <i data-lucide="receipt" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="kpi-state-total-spent" class="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white">0.00 LSD</div>
+                    <div class="mt-2 text-xs text-neutral-400 flex items-center justify-between">
+                        <span>คิดเป็นสัดส่วนการเบิกจ่าย:</span>
+                        <span id="kpi-state-spent-pct" class="font-mono font-semibold text-gold-light">0.0%</span>
+                    </div>
+                </div>
+
+                <!-- Card 3: Remaining State Budget -->
+                <div class="bg-charcoal rounded-2xl p-5 border border-neutral-800/90 relative overflow-hidden">
+                    <div class="flex items-center justify-between text-neutral-400 text-xs font-medium uppercase tracking-wider mb-2">
+                        <span>งบประมาณคงเหลือตามแผน</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
+                            <i data-lucide="shield" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="kpi-state-remaining" class="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-emerald-400">0.00 LSD</div>
+                    <div id="kpi-state-status-note" class="mt-2 text-xs text-neutral-400">
+                        อยู่ภายใต้เพดานงบประมาณที่รัฐกำหนด
+                    </div>
+                </div>
+            </div>
+
+            <!-- Full Pie Chart + Project Allocation Summary Card -->
+            <div class="bg-charcoal rounded-2xl p-6 gold-border-subtle">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6 pb-4 border-b border-neutral-800/80">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-white">สัดส่วนการจัดสรรงบประมาณจากรัฐแยกตามโครงการ</h3>
+                        <p class="text-xs text-neutral-400">กราฟวงกลมเต็มแสดงสัดส่วนวงเงินตั้งต้นของแต่ละโครงการ (คลิกที่ชิ้นส่วนกราฟหรือรายการด้านขวาเพื่อเน้นดูรายละเอียด)</p>
+                    </div>
+                    <span class="text-xs font-mono text-gold bg-gold/10 px-3 py-1 rounded-full border border-gold/25 self-start sm:self-auto">
+                        รวม <span id="budget-proj-count-badge">0</span> โครงการ
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <!-- Full Pie Chart (cutout: 0%) -->
+                    <div class="lg:col-span-5 flex flex-col items-center justify-center">
+                        <div class="relative w-full max-w-[300px] h-[300px]">
+                            <canvas id="budgetFullPieChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Project Summary Breakdown List -->
+                    <div class="lg:col-span-7 space-y-2.5" id="budget-chart-legend-list">
+                        <!-- Dynamically populated summary rows -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Project Detail Cards Grid -->
+            <div class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h3 class="text-lg font-bold text-white">รายละเอียดโครงการและการอัปเดตการใช้จ่ายงบประมาณจากรัฐ</h3>
+                    <div class="flex flex-wrap items-center gap-3 text-xs text-neutral-400">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> เสร็จสิ้น</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-gold"></span> กำลังดำเนินการ</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> อนุมัติแล้ว</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> เกินงบ</span>
+                    </div>
+                </div>
+
+                <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- Dynamic Project Cards rendered by JS -->
+                </div>
+            </div>
+        </section>
+
+
+        <!-- =================================================================== -->
+        <!-- MAIN TAB 2: งบการเงิน (FINANCIAL STATEMENTS & LEDGER)                 -->
+        <!-- =================================================================== -->
+        <section id="view-finance" class="hidden space-y-6">
+            
+            <!-- Header & Period Filter -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="px-2.5 py-0.5 rounded bg-gold/15 text-gold text-xs font-medium border border-gold/30">เงินรัฐ 100% + ภาษีประจำปี & ดอกเบี้ยเงินกู้</span>
+                        <span class="text-xs text-neutral-400">ตรวจสอบได้ทุกธุรกรรมและประวัติการลบ</span>
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-white">งบการเงินพรรคการเมือง</h2>
+                    <p class="text-sm text-neutral-400 mt-0.5">ภาพรวมสัดส่วนรายได้ ค่าใช้จ่าย และยอดคงเหลือสุทธิ พร้อมบันทึกธุรกรรมแบบละเอียดและงบแสดงรายได้และค่าใช้จ่าย</p>
+                </div>
+
+                <!-- Global Time Period Filter for Finance Tab -->
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <span class="text-xs text-neutral-400 mr-1">ช่วงเวลา:</span>
+                    <div class="bg-charcoal p-1 rounded-xl border border-neutral-800 flex flex-wrap items-center text-xs">
+                        <button onclick="setFinancePeriod('all')" id="fin-period-all" class="px-3 py-1.5 rounded-lg bg-gold text-obsidian font-semibold transition-all cursor-pointer">ทั้งหมด</button>
+                        <button onclick="setFinancePeriod('q1')" id="fin-period-q1" class="px-3 py-1.5 rounded-lg text-neutral-400 hover:text-white transition-all cursor-pointer">ไตรมาสที่ 1</button>
+                        <button onclick="setFinancePeriod('q2')" id="fin-period-q2" class="px-3 py-1.5 rounded-lg text-neutral-400 hover:text-white transition-all cursor-pointer">ไตรมาสที่ 2</button>
+                        <button onclick="setFinancePeriod('q3')" id="fin-period-q3" class="px-3 py-1.5 rounded-lg text-neutral-400 hover:text-white transition-all cursor-pointer">ไตรมาสที่ 3</button>
+                        <button onclick="setFinancePeriod('q4')" id="fin-period-q4" class="px-3 py-1.5 rounded-lg text-neutral-400 hover:text-white transition-all cursor-pointer">ไตรมาสที่ 4</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TOP SECTION OF FINANCE TAB: FULL PIE CHART (3 SLICES: รายได้, ค่าใช้จ่าย, คงเหลือ) -->
+            <div class="bg-charcoal rounded-2xl p-6 gold-border-active shadow-gold-glow">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6 pb-4 border-b border-neutral-800/80">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-white">สัดส่วนโครงสร้างทางการเงิน (รายได้ • ค่าใช้จ่าย • คงเหลือ)</h3>
+                        <p id="fin-chart-subtitle" class="text-xs text-neutral-400">งวดบัญชี: ประจำปี 2569 (ทั้งหมด)</p>
+                    </div>
+                    <div class="text-xs font-mono text-gold-light bg-obsidian px-3 py-1.5 rounded-lg border border-gold/25">
+                        ที่มาเงินหลัก: เงินอุดหนุนรัฐ 100% + ภาษีประจำปี & ดอกเบี้ยเงินกู้
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <!-- Full Pie Chart (3 Slices) -->
+                    <div class="lg:col-span-5 flex flex-col items-center justify-center">
+                        <div class="relative w-full max-w-[300px] h-[300px]">
+                            <canvas id="financeFullPieChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 3 Summary Cards Matching the 3 Slices -->
+                    <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3.5">
+                        <!-- Slice 1: รายได้ (Income) -->
+                        <div class="bg-obsidian/80 rounded-xl p-4 border border-emerald-500/30 flex flex-col sm:flex-row lg:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                                    <i data-lucide="arrow-down-left" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-[#10B981]"></span>
+                                        <span class="text-sm font-semibold text-white">รายได้ (Income)</span>
+                                    </div>
+                                    <p id="fin-card-income-sub" class="text-xs text-neutral-400 mt-0.5">จาก 0 รายการรับเงิน</p>
+                                </div>
+                            </div>
+                            <div class="text-left sm:text-right">
+                                <div id="fin-card-income-val" class="text-xl sm:text-2xl font-bold font-mono tabular-nums text-emerald-400">0.00 LSD</div>
+                                <div id="fin-card-income-pct" class="text-xs font-mono text-emerald-300/80">สัดส่วน 0.0%</div>
+                            </div>
+                        </div>
+
+                        <!-- Slice 2: ค่าใช้จ่าย (Expense) -->
+                        <div class="bg-obsidian/80 rounded-xl p-4 border border-rose-500/30 flex flex-col sm:flex-row lg:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0">
+                                    <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-[#EF4444]"></span>
+                                        <span class="text-sm font-semibold text-white">ค่าใช้จ่าย (Expense)</span>
+                                    </div>
+                                    <p id="fin-card-expense-sub" class="text-xs text-neutral-400 mt-0.5">จาก 0 รายการเบิกจ่าย</p>
+                                </div>
+                            </div>
+                            <div class="text-left sm:text-right">
+                                <div id="fin-card-expense-val" class="text-xl sm:text-2xl font-bold font-mono tabular-nums text-rose-400">0.00 LSD</div>
+                                <div id="fin-card-expense-pct" class="text-xs font-mono text-rose-300/80">สัดส่วน 0.0%</div>
+                            </div>
+                        </div>
+
+                        <!-- Slice 3: คงเหลือ (Remaining Balance) -->
+                        <div class="bg-obsidian/80 rounded-xl p-4 border border-gold/45 flex flex-col sm:flex-row lg:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-10 h-10 rounded-xl bg-gold/15 border border-gold/35 flex items-center justify-center text-gold shrink-0">
+                                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-[#D4AF37]"></span>
+                                        <span class="text-sm font-semibold text-gold-light">คงเหลือ (Remaining Balance)</span>
+                                    </div>
+                                    <p class="text-xs text-neutral-400 mt-0.5">ยอดเงินคงเหลือสุทธิ (รายได้ - ค่าใช้จ่าย)</p>
+                                </div>
+                            </div>
+                            <div class="text-left sm:text-right">
+                                <div id="fin-card-balance-val" class="text-xl sm:text-2xl font-bold font-mono tabular-nums gold-gradient-text">0.00 LSD</div>
+                                <div id="fin-card-balance-pct" class="text-xs font-mono text-gold-light/80">สัดส่วน 0.0%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUB-TABS SWITCHER: แบบละเอียด vs แบบสรุป -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-b border-neutral-800 pb-4 no-print">
+                <div class="bg-charcoal p-1.5 rounded-2xl border border-gold/25 inline-flex items-center gap-1.5 self-start">
+                    <button onclick="switchFinanceSubTab('detailed')" id="subtab-btn-detailed" class="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all bg-gold text-obsidian shadow-sm cursor-pointer">
+                        <i data-lucide="list-ordered" class="w-4 h-4"></i>
+                        <span>แบบละเอียด</span>
+                    </button>
+                    <button onclick="switchFinanceSubTab('summary')" id="subtab-btn-summary" class="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all text-neutral-400 hover:text-white cursor-pointer">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        <span>แบบสรุป</span>
+                    </button>
+                </div>
+
+                <!-- Contextual Action Buttons -->
+                <div class="flex items-center gap-2.5">
+                    <button id="btn-add-tx" onclick="openTransactionModal()" class="hidden items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold text-sm transition-all shadow-gold-glow cursor-pointer">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>+ บันทึกรายรับ-รายจ่าย</span>
+                    </button>
+                    <button id="btn-print-statement" onclick="window.print()" class="hidden items-center gap-1.5 px-4 py-2.5 rounded-xl bg-charcoal hover:bg-charcoalLight text-neutral-200 border border-neutral-700 text-sm font-medium transition-colors cursor-pointer">
+                        <i data-lucide="printer" class="w-4 h-4 text-gold"></i>
+                        <span>พิมพ์รายงานงบการเงิน</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- =============================================================== -->
+            <!-- SUB-TAB 1: แบบละเอียด (TRANSACTION LEDGER)                      -->
+            <!-- =============================================================== -->
+            <div id="subview-detailed" class="space-y-4">
+                <!-- Search & Filter Bar -->
+                <div class="bg-charcoal rounded-2xl p-4 border border-neutral-800/90 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="ledger-search" oninput="renderFinanceTab()" placeholder="ค้นหารายการ, รายละเอียด, ที่มาของเงิน, ผู้รับเงิน หรือเลขที่อ้างอิง..." class="w-full bg-obsidian border border-neutral-800 focus:border-gold rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-neutral-500 focus:outline-none transition-colors">
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <!-- Type Filter -->
+                        <div class="bg-obsidian p-1 rounded-xl border border-neutral-800 flex items-center text-xs">
+                            <button onclick="setLedgerTypeFilter('all')" id="tx-filter-all" class="px-3 py-1.5 rounded-lg bg-gold text-obsidian font-semibold transition-all cursor-pointer">ทั้งหมด</button>
+                            <button onclick="setLedgerTypeFilter('income')" id="tx-filter-income" class="px-3 py-1.5 rounded-lg text-neutral-400 hover:text-white transition-all cursor-pointer">รายได้</button>
+                            <button onclick="setLedgerTypeFilter('expense')" id="tx-filter-expense" class="px-3 py-1.5 rounded-lg text-neutral-400 hover:text-white transition-all cursor-pointer">ค่าใช้จ่าย</button>
+                        </div>
+
+                        <!-- Category Filter -->
+                        <select id="ledger-category-filter" onchange="renderFinanceTab()" class="bg-obsidian border border-neutral-800 focus:border-gold rounded-xl px-3.5 py-2 text-xs sm:text-sm text-neutral-200 focus:outline-none">
+                            <option value="all">ทุกหมวดหมู่บัญชี</option>
+                            <option value="รายได้จากโครงการ">รายได้: รายได้จากโครงการ</option>
+                            <option value="รายได้อื่นๆ">รายได้: รายได้อื่นๆ</option>
+                            <option value="เพิ่มงบประมาณโครงการ">ค่าใช้จ่าย: เพิ่มงบประมาณโครงการ</option>
+                            <option value="ค่าใช้จ่ายอื่นๆ">ค่าใช้จ่าย: ค่าใช้จ่ายอื่นๆ</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Detailed Ledger Table -->
+                <div class="bg-charcoal rounded-2xl gold-border-subtle overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-neutral-800 bg-obsidian/70 text-[11px] uppercase tracking-wider text-neutral-400">
+                                    <th class="py-3.5 px-4 font-medium">วัน-เวลาที่บันทึก</th>
+                                    <th class="py-3.5 px-4 font-medium">รายการ & รายละเอียด</th>
+                                    <th class="py-3.5 px-4 font-medium">หมวดหมู่</th>
+                                    <th class="py-3.5 px-4 font-medium">โครงการ / ที่มาของเงิน</th>
+                                    <th class="py-3.5 px-4 font-medium text-right">รายรับ (LSD)</th>
+                                    <th class="py-3.5 px-4 font-medium text-right">รายจ่าย (LSD)</th>
+                                    <th class="py-3.5 px-4 font-medium text-right">คงเหลือสะสม (LSD)</th>
+                                    <th class="py-3.5 px-4 font-medium">ชื่อผู้อัปเดต</th>
+                                    <th id="th-ledger-actions" class="hidden py-3.5 px-4 font-medium text-center">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ledger-table-body" class="divide-y divide-neutral-800/70 text-sm">
+                                <!-- Rendered via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="ledger-empty-state" class="hidden py-12 text-center text-neutral-500">
+                        <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 opacity-40"></i>
+                        <p class="text-sm">ไม่พบรายการธุรกรรมที่ตรงกับเงื่อนไขการค้นหา</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- =============================================================== -->
+            <!-- SUB-TAB 2: แบบสรุป (INCOME & EXPENSE STATEMENT / งบกำไรขาดทุน)    -->
+            <!-- =============================================================== -->
+            <div id="subview-summary" class="hidden space-y-6">
+                <div class="bg-charcoal rounded-2xl gold-border-subtle overflow-hidden">
+                    <!-- Accounting Report Header -->
+                    <div class="bg-obsidian/80 px-6 py-5 border-b border-gold/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs uppercase tracking-widest text-gold font-semibold">งบแสดงรายได้และค่าใช้จ่าย (Income & Expense Statement)</div>
+                            <h3 class="text-lg sm:text-xl font-bold text-white mt-0.5">พรรคก้าวหน้าพัฒนาชาติ • รายงานสรุปฐานะการเงินตามหมวดหมู่บัญชี</h3>
+                            <p class="text-xs text-neutral-400 mt-0.5">แสดงที่มาของเงินรับและวัตถุประสงค์การใช้จ่ายอย่างโปร่งใส • หน่วยสกุลเงิน: LSD</p>
+                        </div>
+                        <div class="text-left sm:text-right">
+                            <span id="stmt-doc-period" class="inline-block text-xs font-mono text-gold bg-gold/10 px-3 py-1.5 rounded-full border border-gold/30">
+                                งวด: ทั้งหมด
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="p-6 space-y-8">
+                        
+                        <!-- PART 1: สรุปรายได้ (INCOME BREAKDOWN) -->
+                        <div>
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2.5 border-b-2 border-emerald-500/40 mb-4">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-6 h-6 rounded-md bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-bold text-xs">1</span>
+                                    <h4 class="text-base sm:text-lg font-bold text-white">ส่วนที่ 1: สรุปรายได้ (Income)</h4>
+                                </div>
+                                <span class="text-xs text-neutral-400">จำแนกตามหมวดหมู่: รายได้จากโครงการ และ รายได้อื่นๆ (ภาษีประจำปี / ดอกเบี้ยเงินกู้)</span>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="text-[11px] uppercase tracking-wider text-neutral-400 border-b border-neutral-800">
+                                            <th class="py-2.5 px-3 font-medium w-1/3">หมวดหมู่รายได้ (รับเงินจากค่าอะไรบ้าง)</th>
+                                            <th class="py-2.5 px-3 font-medium w-2/5">ที่มาของเงิน (Source of Funds)</th>
+                                            <th class="py-2.5 px-3 font-medium text-right">สัดส่วน %</th>
+                                            <th class="py-2.5 px-3 font-medium text-right">ยอดรวม (LSD)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="stmt-revenue-body" class="divide-y divide-neutral-800/60 text-sm">
+                                        <!-- Dynamic Revenue Rows -->
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="bg-emerald-500/10 border-t-2 border-emerald-500/35 font-bold">
+                                            <td colspan="2" class="py-3.5 px-3 text-emerald-300">รวมรายได้ทั้งสิ้น (Total Income)</td>
+                                            <td class="py-3.5 px-3 text-right font-mono text-emerald-300">100.0%</td>
+                                            <td id="stmt-total-revenue-cell" class="py-3.5 px-3 text-right font-mono text-base sm:text-lg text-emerald-400">0.00 LSD</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- PART 2: สรุปค่าใช้จ่าย (EXPENSE BREAKDOWN) -->
+                        <div>
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2.5 border-b-2 border-rose-500/40 mb-4">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-6 h-6 rounded-md bg-rose-500/15 text-rose-400 flex items-center justify-center font-bold text-xs">2</span>
+                                    <h4 class="text-base sm:text-lg font-bold text-white">ส่วนที่ 2: สรุปค่าใช้จ่าย (Expenses)</h4>
+                                </div>
+                                <span class="text-xs text-neutral-400">จำแนกตามหมวดหมู่: เพิ่มงบประมาณโครงการ และ ค่าใช้จ่ายอื่นๆ</span>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="text-[11px] uppercase tracking-wider text-neutral-400 border-b border-neutral-800">
+                                            <th class="py-2.5 px-3 font-medium w-1/3">หมวดหมู่ค่าใช้จ่าย (จ่ายค่าอะไรบ้าง)</th>
+                                            <th class="py-2.5 px-3 font-medium w-2/5">ที่มาของเงินที่ใช้จ่าย / โครงการ / ผู้รับเงิน</th>
+                                            <th class="py-2.5 px-3 font-medium text-right">สัดส่วน %</th>
+                                            <th class="py-2.5 px-3 font-medium text-right">ยอดรวม (LSD)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="stmt-expense-body" class="divide-y divide-neutral-800/60 text-sm">
+                                        <!-- Dynamic Expense Rows -->
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="bg-rose-500/10 border-t-2 border-rose-500/35 font-bold">
+                                            <td colspan="2" class="py-3.5 px-3 text-rose-300">รวมค่าใช้จ่ายทั้งสิ้น (Total Expenses)</td>
+                                            <td class="py-3.5 px-3 text-right font-mono text-rose-300">100.0%</td>
+                                            <td id="stmt-total-expense-cell" class="py-3.5 px-3 text-right font-mono text-base sm:text-lg text-rose-400">0.00 LSD</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- PART 3: สรุปยอดคงเหลือสุทธิ (NET SURPLUS / คงเหลือ) -->
+                        <div class="bg-obsidian rounded-2xl p-6 border border-gold/50 shadow-gold-glow">
+                            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                                <div class="space-y-1.5">
+                                    <div class="inline-flex items-center gap-2 text-xs uppercase tracking-wider text-gold font-semibold">
+                                        <span class="w-5 h-5 rounded bg-gold/20 text-gold flex items-center justify-center font-bold">3</span>
+                                        <span>ส่วนที่ 3: สรุปยอดคงเหลือสุทธิ (Net Surplus / คงเหลือ)</span>
+                                    </div>
+                                    <div class="text-sm sm:text-base text-neutral-200 font-mono">
+                                        รายได้รวม (<span id="stmt-eq-rev" class="text-emerald-400 font-semibold">0.00 LSD</span>) 
+                                        <span class="text-neutral-500 mx-1">-</span> 
+                                        ค่าใช้จ่ายรวม (<span id="stmt-eq-exp" class="text-rose-400 font-semibold">0.00 LSD</span>)
+                                    </div>
+                                    <p class="text-xs text-neutral-400">
+                                        * เงินคงเหลือส่วนที่เป็นเงินอุดหนุนจากกองทุนเพื่อการพัฒนาพรรคการเมืองจะถูกกันสำรองไว้ใช้ตามวัตถุประสงค์โครงการที่ได้รับอนุมัติ
+                                    </p>
+                                </div>
+
+                                <div class="lg:text-right pt-3 lg:pt-0 border-t lg:border-t-0 border-neutral-800">
+                                    <div id="stmt-net-status-label" class="text-xs text-gold-light font-medium">คงเหลือสุทธิ (Net Surplus)</div>
+                                    <div id="stmt-net-balance-val" class="text-2xl sm:text-4xl font-bold font-mono tabular-nums gold-gradient-text mt-1">
+                                        +0.00 LSD
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- =============================================================== -->
+            <!-- DELETION AUDIT LOG (ประวัติการลบข้อมูลเพื่อความโปร่งใส)         -->
+            <!-- =============================================================== -->
+            <div class="bg-charcoal rounded-2xl border border-rose-500/30 overflow-hidden mt-8">
+                <div class="bg-obsidian/80 px-6 py-4 border-b border-rose-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0">
+                            <i data-lucide="history" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base sm:text-lg font-bold text-white">ประวัติการลบข้อมูล (Deletion Audit Log)</h3>
+                            <p class="text-xs text-neutral-400">แสดงรายการทั้งหมดที่ถูกผู้ดูแลระบบ (Admin) ลบออกจากระบบ พร้อมระบุเหตุผล วัน-เวลา และชื่อผู้ลบอย่างโปร่งใส</p>
+                        </div>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-mono bg-rose-500/15 text-rose-300 border border-rose-500/30 self-start sm:self-auto">
+                        รายการที่ถูกลบทั้งหมด: <strong id="audit-deleted-count">0</strong> รายการ
+                    </span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-neutral-800 bg-obsidian/60 text-[11px] uppercase tracking-wider text-neutral-400">
+                                <th class="py-3 px-4 font-medium">วัน-เวลาที่ลบ</th>
+                                <th class="py-3 px-4 font-medium">ประเภทข้อมูล</th>
+                                <th class="py-3 px-4 font-medium">รายละเอียดรายการที่ถูกลบ</th>
+                                <th class="py-3 px-4 font-medium text-right">จำนวนเงิน (LSD)</th>
+                                <th class="py-3 px-4 font-medium">ผู้บันทึกเดิม</th>
+                                <th class="py-3 px-4 font-medium">ชื่อผู้ลบ (Admin)</th>
+                                <th class="py-3 px-4 font-medium">เหตุผลในการลบ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="deletion-audit-body" class="divide-y divide-neutral-800/70 text-xs sm:text-sm">
+                            <!-- Rendered via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-neutral-900 bg-obsidian py-6 px-4 mt-12 no-print">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-500">
+            <div>© 2569 พรรคก้าวหน้าพัฒนาชาติ • ระบบเปิดเผยข้อมูลการเงินและงบประมาณพรรคการเมือง</div>
+            <div class="flex items-center gap-4">
+                <span>สกุลเงินอ้างอิง: <strong class="text-gold">LSD</strong></span>
+                <span>อัปเดตข้อมูล: เชื่อมโยงเรียลไทม์</span>
+            </div>
+        </div>
+    </footer>
+
+
+    <!-- =================================================================== -->
+    <!-- MODAL 1: ADD / EDIT PROJECT (ADMIN)                                 -->
+    <!-- =================================================================== -->
+    <div id="modal-project" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-charcoal border border-gold/45 rounded-2xl w-full max-w-lg overflow-hidden shadow-gold-glow-strong max-h-[92vh] overflow-y-auto">
+            <div class="px-6 py-4 border-b border-neutral-800 flex items-center justify-between sticky top-0 bg-charcoal z-10">
+                <h3 id="modal-project-title" class="text-lg font-bold text-gold-light">เพิ่มโครงการใหม่ (งบประมาณจากรัฐ)</h3>
+                <button onclick="closeProjectModal()" class="text-neutral-400 hover:text-white p-1 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="form-project" onsubmit="saveProject(event)" class="p-6 space-y-4">
+                <input type="hidden" id="proj-id">
+                
+                <div>
+                    <label class="block text-xs font-medium text-neutral-300 mb-1.5">ชื่อโครงการ *</label>
+                    <input type="text" id="proj-name" required placeholder="เช่น โครงการอบรมให้ความรู้ประชาธิปไตยแก่ประชาชน" class="w-full bg-obsidian border border-neutral-700 focus:border-gold rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-neutral-300 mb-1.5">หมวดหมู่โครงการ *</label>
+                        <select id="proj-category" class="w-full bg-obsidian border border-neutral-700 focus:border-gold rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                            <option value="ให้ความรู้ทางการเมืองแก่ประชาชน">ให้ความรู้ทางการเมืองแก่ประชาชน</option>
+                            <option value="วิจัยและพัฒนานโยบายสาธารณะ">วิจัยและพัฒนานโยบายสาธารณะ</option>
+                            <option value="พัฒนาสาขาพรรคและตัวแทนจังหวัด">พัฒนาสาขาพรรคและตัวแทนจังหวัด</option>
+                            <option value="พัฒนาระบบฐานข้อมูลและเทคโนโลยี">พัฒนาระบบฐานข้อมูลและเทคโนโลยี</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-neutral-300 mb-1.5">สถานะโครงการ *</label>
+                        <select id="proj-status" class="w-full bg-obsidian border border-neutral-700 focus:border-gold rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                            <option value="approved">อนุมัติแล้ว</option>
+                            <option value="in_progress">กำลังดำเนินการ</option>
+                            <option value="completed">เสร็จสิ้น</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-neutral-300 mb-1.5">วงเงินงบประมาณโครงการ (LSD) *</label>
+                        <input type="number" id="proj-budget" min="1" step="any" required placeholder="500000" class="w-full bg-obsidian border border-neutral-700 focus:border-gold rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-neutral-300 mb-1.5">ความคืบหน้าการดำเนินงาน (%) *</label>
+                        <input type="number" id="proj-progress" min="0" max="100" value="0" required class="w-full bg-obsidian border border-neutral-700 focus:border-gold rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-neutral-300 mb-1.5">รายละเอียดการอัปเดต (นำเงินก้อนนี้ไปทำอะไรบ้าง) *</label>
+                    <textarea id="proj-desc" rows="3" required placeholder="อธิบายรายละเอียดกิจกรรม สถานที่ กลุ่มเป้าหมาย หรือผลลัพธ์ล่าสุด..." class="w-full bg-obsidian border border-neutral-700 focus:border-gold rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none"></textarea>
+                </div>
+
+                <!-- Timestamp & Updater Stamp -->
+                <div class="bg-obsidian/80 p-3.5 rounded-xl border border-gold/25 space-y-3">
+                    <div class="text-xs font-semibold text-gold-light flex items-center gap-1.5">
+                        <i data-lucide="clock" class="w-3.5 h-3.5 text-gold"></i>
+                        <span>ข้อมูลบันทึกเวลาและผู้อัปเดต (บังคับระบุทุกครั้ง)</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-neutral-400 mb-1">วันที่บันทึก *</label>
+                            <input type="date" id="proj-date" required class="w-full bg-charcoal border border-neutral-700 focus:border-gold rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-neutral-400 mb-1">เวลา (HH:MM) *</label>
+                            <input type="time" id="proj-time" required class="w-full bg-charcoal border border-neutral-700 focus:border-gold rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-neutral-400 mb-1">ชื่อผู้อัปเดต *</label>
+                            <input type="text" id="proj-updater" required class="w-full bg-charcoal border border-neutral-700 focus:border-gold rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-3 flex items-center justify-end gap-3 border-t border-neutral-800">
+                    <button type="button" onclick="closeProjectModal()" class="px-4 py-2 rounded-xl text-sm text-neutral-400 hover:text-white cursor-pointer">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold text-sm transition-colors cursor-pointer">บันทึกโครงการ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- =================================================================== -->
+    <!-- MODAL 2: ADD TRANSACTION (ADMIN)                                    -->
+    <!-- =================================================================== -->
+    <div id="modal-tx" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-charcoal border border-gold/45 rounded-2xl w-full max-w-lg overflow-hidden shadow-gold-glow-strong max-h-[92vh] overflow-y-auto">
+            <div class="px-6 py-4 border-b border-neutral-800 flex items-center justify-between sticky top-0 bg-charcoal z-10">
+                <h3 class="text-lg font-bold text-gold-light">บันทึกรายรับ - รายจ่ายใหม่</h3>
+                <button onclick="closeTransactionModal()" class="text-neutral-400 hover:text-white p-1 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="form-tx" onsubmit="saveTransaction(event)" class="p-6 space-y-4">
+                
+                <!-- Type Selector: รายได้ vs ค่าใช้จ่าย -->
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="tx-type" value="income" checked onchange="toggleTxCategories()" class="peer sr-only">
+                        <div class="text-center py-2.5 px-3 rounded-xl border border-neutral-700 bg-obsidian text-neutral-400 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 peer-checked:text-emerald-400 font-semibold text-sm transition-all">
+                            + รายได้ (Income)
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="tx-type" value="expense" onchange="toggleTxCategories()" class="peer sr-only">
+                        <div class="text-center py-2.5 px-3 rounded-xl border border-neutral-700 bg-obsidian text-neutral-400 peer-checked:border-rose-500 peer-checked:bg-rose-500/15 peer-checked:text-rose-400 font-semibold text-sm transition-all">
+                            - ค่าใช้จ่าย (Expense)
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Category & Amount -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-neutral-300 mb-1.5">หมวดหมู่บัญชี *</label>
+                        <select id="tx-category" required onchange="onTxCategoryChange()" class="w-full bg-obsidian border border-neutral-700 focus:border-gold rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-neutral-300 mb-1.5">จำนวนเงิน (LSD) *</label>
+                        <input type="number" id="tx-amount" min="0.01" step="any" required placeholder="50000" class="w-full bg-obsidian border border-neutral-700 focus:border-gold rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Project Selection Box (Mandatory when 'เพิ่มงบประมาณโครงการ' is chosen) -->
+                <div id="tx-project-box" class="bg-obsidian/80 p-3.5 rounded-xl border border-neutral-800">
+                    <label id="tx-project-label" class="block text-xs font-medium text-neutral-300 mb-1.5">โครงการที่เกี่ยวข้อง (ถ้ามี)</label>
+                    <select id="tx-project" class="w-full bg-charcoal border border-neutral-700 focus:border-gold rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                        <option value="">-- ไม่ระบุโครงการ / รายการทั่วไป --</option>
+                    </select>
+                    <p id="tx-project-hint" class="hidden text-[11px] text-gold-light mt-1.5 flex items-center gap-1">
+                        <i data-lucide="info" class="w-3.5 h-3.5 text-gold shrink-0"></i>
+                        <span>ระบบจะนำยอดเงินนี้ไป <strong>บวกเพิ่มในงบประมาณของโครงการที่เลือก</strong> ในแท็บที่ 1 ทันที</span>
+                    </p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-neutral-300 mb-1.5">ชื่อรายการและรายละเอียด *</label>
+                    <input type="text" id="tx-title" required placeholder="เช่น รับเงินอุดหนุนจากรัฐ 100%, รับดอกเบี้ยเงินกู้ หรือ จัดสรรงบเพิ่มให้โครงการ..." class="w-full bg-obsidian border border-neutral-700 focus:border-gold rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                </div>
+
+                <div>
+                    <label id="tx-party-label" class="block text-xs font-medium text-neutral-300 mb-1.5">ที่มาของเงิน (Source of Funds) *</label>
+                    <input type="text" id="tx-party" required placeholder="เช่น สำนักงาน กกต. (งบรัฐ 100%), เงินอุดหนุนภาษีประจำปี, ดอกเบี้ยเงินกู้" class="w-full bg-obsidian border border-neutral-700 focus:border-gold rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                </div>
+
+                <!-- Timestamp & Updater Stamp -->
+                <div class="bg-obsidian/80 p-3.5 rounded-xl border border-gold/25 space-y-3">
+                    <div class="text-xs font-semibold text-gold-light flex items-center gap-1.5">
+                        <i data-lucide="clock" class="w-3.5 h-3.5 text-gold"></i>
+                        <span>ข้อมูลบันทึกวัน เวลา และชื่อผู้อัปเดต (บังคับระบุทุกครั้ง)</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-neutral-400 mb-1">วันที่บันทึก *</label>
+                            <input type="date" id="tx-date" required class="w-full bg-charcoal border border-neutral-700 focus:border-gold rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-neutral-400 mb-1">เวลา (HH:MM) *</label>
+                            <input type="time" id="tx-time" required class="w-full bg-charcoal border border-neutral-700 focus:border-gold rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-neutral-400 mb-1">ชื่อผู้อัปเดต *</label>
+                            <input type="text" id="tx-updater" required class="w-full bg-charcoal border border-neutral-700 focus:border-gold rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-3 flex items-center justify-end gap-3 border-t border-neutral-800">
+                    <button type="button" onclick="closeTransactionModal()" class="px-4 py-2 rounded-xl text-sm text-neutral-400 hover:text-white cursor-pointer">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-gold hover:bg-gold-light text-obsidian font-semibold text-sm transition-colors cursor-pointer">บันทึกรายการ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- =================================================================== -->
+    <!-- MODAL 3: DELETE CONFIRMATION WITH MANDATORY REASON (ADMIN ONLY)     -->
+    <!-- =================================================================== -->
+    <div id="modal-delete" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+        <div class="bg-charcoal border border-rose-500/50 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div class="px-6 py-4 border-b border-rose-500/25 bg-rose-500/10 flex items-center justify-between">
+                <div class="flex items-center gap-2 text-rose-400 font-bold text-base">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                    <span>ยืนยันการลบข้อมูล (บันทึกประวัติการลบ)</span>
+                </div>
+                <button onclick="closeDeleteModal()" class="text-neutral-400 hover:text-white p-1 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="form-delete" onsubmit="confirmDeleteAction(event)" class="p-6 space-y-4">
+                <input type="hidden" id="del-target-type">
+                <input type="hidden" id="del-target-id">
+
+                <div class="bg-obsidian/90 p-3.5 rounded-xl border border-neutral-800 space-y-1">
+                    <div class="text-[11px] uppercase tracking-wider text-neutral-400">รายการที่กำลังจะลบออกจากระบบ:</div>
+                    <div id="del-target-title" class="text-sm font-bold text-white"></div>
+                    <div id="del-target-meta" class="text-xs font-mono text-gold-light"></div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-neutral-300 mb-1.5">ชื่อผู้ลบ (Admin) *</label>
+                    <input type="text" id="del-admin-name" required class="w-full bg-obsidian border border-neutral-700 focus:border-rose-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-rose-300 mb-1.5">เหตุผลในการลบ (บังคับระบุเพื่อแสดงในประวัติการลบ) *</label>
+                    <textarea id="del-reason" rows="3" required placeholder="ระบุเหตุผลที่ชัดเจน เช่น บันทึกตัวเลขซ้ำซ้อน, ยกเลิกโครงการตามมติที่ประชุม, แก้ไขใบสำคัญจ่าย..." class="w-full bg-obsidian border border-rose-500/40 focus:border-rose-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none"></textarea>
+                </div>
+
+                <p class="text-[11px] text-neutral-400 leading-relaxed">
+                    * ข้อมูลนี้จะถูกหักออกจากยอดคำนวณปัจจุบัน และถูกย้ายไปแสดงในตาราง <strong>"ประวัติการลบข้อมูล (Deletion Audit Log)"</strong> อย่างถาวรเพื่อความโปร่งใส
+                </p>
+
+                <div class="pt-3 flex items-center justify-end gap-3 border-t border-neutral-800">
+                    <button type="button" onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl text-sm text-neutral-400 hover:text-white cursor-pointer">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm transition-colors cursor-pointer">ยืนยันการลบข้อมูล</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 bg-charcoal border border-gold/50 text-white px-4 py-3 rounded-xl shadow-gold-glow-strong text-sm">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-gold"></i>
+        <span id="toast-message">บันทึกข้อมูลสำเร็จ</span>
+    </div>
+
+
+    <!-- =================================================================== -->
+    <!-- JAVASCRIPT APPLICATION LOGIC                                        -->
+    <!-- =================================================================== -->
+    <script>
+        // -------------------------------------------------------------------
+        // 1. REALISTIC THAI POLITICAL PARTY DATASET (สกุลเงิน LSD)
+        //    เงินรัฐ 100% + รายได้เสริม (ภาษีประจำปี & ดอกเบี้ยเงินกู้)
+        // -------------------------------------------------------------------
+        const DEFAULT_PROJECTS = [
+            {
+                id: 'PRJ-01',
+                name: 'โครงการอบรมเยาวชนและพลเมืองประชาธิปไตย 4 ภูมิภาค',
+                category: 'ให้ความรู้ทางการเมืองแก่ประชาชน',
+                status: 'in_progress',
+                budget: 900000,
+                progress: 80,
+                updatedDate: '2026-11-15',
+                updatedTime: '14:20',
+                updatedBy: 'นายธนากร วงศ์สุวรรณ (เหรัญญิกพรรค)',
+                description: 'จัดค่ายอบรมเชิงปฏิบัติการเรื่องสิทธิพลเมือง รัฐธรรมนูญ และการมีส่วนร่วมทางการเมือง ดำเนินการแล้วเสร็จ 3 ภูมิภาค (เหนือ อีสาน กลาง) มีผู้เข้าร่วมรวม 620 คน อยู่ระหว่างเตรียมจัดภาคใต้'
+            },
+            {
+                id: 'PRJ-02',
+                name: 'โครงการวิจัยนโยบายเศรษฐกิจสีเขียวและพลังงานสะอาด',
+                category: 'วิจัยและพัฒนานโยบายสาธารณะ',
+                status: 'completed',
+                budget: 650000,
+                progress: 100,
+                updatedDate: '2026-08-25',
+                updatedTime: '16:45',
+                updatedBy: 'ดร.พิมพ์ชนก อรุณรุ่ง (ฝ่ายนโยบาย)',
+                description: 'ร่วมกับสถาบันวิชาการและนักวิจัยอิสระศึกษาโครงสร้างค่าไฟฟ้าและพลังงานหมุนเวียน จัดทำเป็นชุดข้อเสนอเชิงนโยบายและร่างกฎหมายเสนอต่อรัฐสภาเรียบร้อยแล้ว'
+            },
+            {
+                id: 'PRJ-03',
+                name: 'โครงการยกระดับสาขาพรรคและศูนย์รับเรื่องราวร้องทุกข์',
+                category: 'พัฒนาสาขาพรรคและตัวแทนจังหวัด',
+                status: 'in_progress',
+                budget: 550000,
+                progress: 75,
+                updatedDate: '2026-10-20',
+                updatedTime: '10:30',
+                updatedBy: 'นายธนากร วงศ์สุวรรณ (เหรัญญิกพรรค)',
+                description: 'สนับสนุนอุปกรณ์สำนักงานและจัดอบรมคณะกรรมการสาขาพรรคประจำจังหวัด 16 แห่ง เพื่อเป็นจุดรับเรื่องร้องเรียนปัญหาปากท้องและประสานงานช่วยเหลือประชาชนในพื้นที่'
+            },
+            {
+                id: 'PRJ-04',
+                name: 'โครงการพัฒนาระบบฐานข้อมูลสมาชิกและบัญชีเปิดเผยดิจิทัล',
+                category: 'พัฒนาระบบฐานข้อมูลและเทคโนโลยี',
+                status: 'approved',
+                budget: 400000,
+                progress: 45,
+                updatedDate: '2026-11-29',
+                updatedTime: '11:15',
+                updatedBy: 'น.ส.กานดา ศิริวัฒน์ (ผู้ช่วยเหรัญญิก)',
+                description: 'พัฒนาระบบยืนยันตัวตนสมาชิกพรรคออนไลน์และแดชบอร์ดรายงานการใช้จ่ายงบประมาณแบบเรียลไทม์ เพื่อยกระดับความโปร่งใสตามมาตรฐาน กกต.'
+            }
+        ];
+
+        const DEFAULT_TRANSACTIONS = [
+            // Q1 (Jan - Mar 2026)
+            {
+                id: 'TX-001',
+                date: '2026-01-20',
+                time: '09:30',
+                type: 'income',
+                title: 'รับเงินอุดหนุนจากกองทุนเพื่อการพัฒนาพรรคการเมือง (งวดที่ 1)',
+                category: 'รายได้จากโครงการ',
+                projectId: 'PRJ-01',
+                party: 'สำนักงานคณะกรรมการการเลือกตั้ง (งบอุดหนุนรัฐ 100%)',
+                amount: 1500000,
+                updatedBy: 'นายธนากร วงศ์สุวรรณ (เหรัญญิกพรรค)'
+            },
+            {
+                id: 'TX-002',
+                date: '2026-02-18',
+                time: '13:15',
+                type: 'income',
+                title: 'รับเงินอุดหนุนจากผู้เสียภาษีเงินได้ประจำปี (รหัสพรรคการเมือง)',
+                category: 'รายได้อื่นๆ',
+                projectId: '',
+                party: 'กรมสรรพากร / กองทุนเพื่อการพัฒนาพรรคการเมือง (ภาษีประจำปี)',
+                amount: 420000,
+                updatedBy: 'นายธนากร วงศ์สุวรรณ (เหรัญญิกพรรค)'
+            },
+            {
+                id: 'TX-003',
+                date: '2026-03-10',
+                time: '15:40',
+                type: 'expense',
+                title: 'จ่ายค่าจ้างทำวิจัยและจัดทำร่างนโยบายพลังงานสะอาด (งวดแรก)',
+                category: 'ค่าใช้จ่ายอื่นๆ',
+                projectId: 'PRJ-02',
+                party: 'สถาบันวิจัยนโยบายสาธารณะเพื่ออนาคต',
+                amount: 400000,
+                updatedBy: 'น.ส.กานดา ศิริวัฒน์ (ผู้ช่วยเหรัญญิก)'
+            },
+
+            // Q2 (Apr - Jun 2026)
+            {
+                id: 'TX-004',
+                date: '2026-04-25',
+                time: '10:05',
+                type: 'income',
+                title: 'รับดอกเบี้ยเงินกู้และผลตอบแทนบัญชีเงินฝากกองทุนพรรค',
+                category: 'รายได้อื่นๆ',
+                projectId: '',
+                party: 'ธนาคารกรุงไทย จำกัด (มหาชน) - ดอกเบี้ยเงินกู้/เงินฝาก',
+                amount: 85000,
+                updatedBy: 'นายธนากร วงศ์สุวรรณ (เหรัญญิกพรรค)'
+            },
+            {
+                id: 'TX-005',
+                date: '2026-05-18',
+                time: '14:50',
+                type: 'expense',
+                title: 'ค่าจัดอบรมเยาวชนประชาธิปไตย ภาคเหนือและภาคอีสาน',
+                category: 'ค่าใช้จ่ายอื่นๆ',
+                projectId: 'PRJ-01',
+                party: 'ศูนย์ประชุมนานาชาติเชียงใหม่ และ โรงแรมพูลแมน ขอนแก่น',
+                amount: 460000,
+                updatedBy: 'น.ส.กานดา ศิริวัฒน์ (ผู้ช่วยเหรัญญิก)'
+            },
+
+            // Q3 (Jul - Sep 2026)
+            {
+                id: 'TX-006',
+                date: '2026-07-15',
+                time: '09:45',
+                type: 'income',
+                title: 'รับเงินอุดหนุนจากกองทุนเพื่อการพัฒนาพรรคการเมือง (งวดที่ 2)',
+                category: 'รายได้จากโครงการ',
+                projectId: 'PRJ-03',
+                party: 'สำนักงานคณะกรรมการการเลือกตั้ง (งบอุดหนุนรัฐ 100%)',
+                amount: 1000000,
+                updatedBy: 'นายธนากร วงศ์สุวรรณ (เหรัญญิกพรรค)'
+            },
+            {
+                id: 'TX-007',
+                date: '2026-08-24',
+                time: '16:10',
+                type: 'expense',
+                title: 'จ่ายค่าปิดโครงการวิจัยและจัดพิมพ์เล่มรายงานนโยบายพลังงานสะอาด',
+                category: 'ค่าใช้จ่ายอื่นๆ',
+                projectId: 'PRJ-02',
+                party: 'สถาบันวิจัยนโยบายสาธารณะเพื่ออนาคต',
+                amount: 240000,
+                updatedBy: 'น.ส.กานดา ศิริวัฒน์ (ผู้ช่วยเหรัญญิก)'
+            },
+            {
+                id: 'TX-008',
+                date: '2026-09-19',
+                time: '11:25',
+                type: 'expense',
+                title: 'จัดสรรเงินภาษีประจำปีเพิ่มเข้าโครงการยกระดับสาขาพรรคและศูนย์รับเรื่องราวร้องทุกข์',
+                category: 'เพิ่มงบประมาณโครงการ',
+                projectId: 'PRJ-03',
+                party: 'จัดสรรเข้าวงเงินโครงการ PRJ-03 (มติคณะกรรมการบริหารพรรค)',
+                amount: 150000,
+                updatedBy: 'นายธนากร วงศ์สุวรรณ (เหรัญญิกพรรค)'
+            },
+
+            // Q4 (Oct - Dec 2026)
+            {
+                id: 'TX-009',
+                date: '2026-10-28',
+                time: '10:00',
+                type: 'income',
+                title: 'รับดอกเบี้ยเงินกู้และผลตอบแทนประจำงวดครึ่งปีหลัง',
+                category: 'รายได้อื่นๆ',
+                projectId: '',
+                party: 'ธนาคารกรุงไทย จำกัด (มหาชน) - ดอกเบี้ยเงินกู้/เงินฝาก',
+                amount: 92000,
+                updatedBy: 'นายธนากร วงศ์สุวรรณ (เหรัญญิกพรรค)'
+            },
+            {
+                id: 'TX-010',
+                date: '2026-11-08',
+                time: '15:15',
+                type: 'expense',
+                title: 'ค่าจัดอบรมเยาวชนประชาธิปไตย ภาคกลาง และค่าเดินทางวิทยากร',
+                category: 'ค่าใช้จ่ายอื่นๆ',
+                projectId: 'PRJ-01',
+                party: 'โรงแรมแกรนด์ ริเวอร์ไซด์ กรุงเทพฯ',
+                amount: 260000,
+                updatedBy: 'น.ส.กานดา ศิริวัฒน์ (ผู้ช่วยเหรัญญิก)'
+            }
+        ];
+
+        const DEFAULT_DELETION_LOGS = [
+            {
+                id: 'DEL-001',
+                deletedAt: '2026-06-03 17:12',
+                itemType: 'รายการงบการเงิน (ค่าใช้จ่ายอื่นๆ)',
+                itemSummary: 'TX-005B: ค่าเช่าอุปกรณ์โสตทัศนูปกรณ์งานอบรมภาคเหนือ',
+                amount: 45000,
+                originalUpdater: 'น.ส.กานดา ศิริวัฒน์ (ผู้ช่วยเหรัญญิก)',
+                deletedBy: 'นายธนากร วงศ์สุวรรณ (เหรัญญิกพรรค)',
+                reason: 'ผู้รับจ้างรวมยอดค่าอุปกรณ์ไว้ในบิลหลักของโรงแรมแล้ว จึงลบรายการที่บันทึกซ้ำซ้อนออก'
+            }
+        ];
+
+        const INCOME_CATEGORIES = [
+            { name: 'รายได้จากโครงการ' },
+            { name: 'รายได้อื่นๆ' }
+        ];
+
+        const EXPENSE_CATEGORIES = [
+            { name: 'เพิ่มงบประมาณโครงการ' },
+            { name: 'ค่าใช้จ่ายอื่นๆ' }
+        ];
+
+        const PIE_PALETTE = ['#D4AF37', '#38BDF8', '#10B981', '#A855F7', '#F59E0B', '#EC4899'];
+
+        // -------------------------------------------------------------------
+        // 2. APPLICATION STATE
+        // -------------------------------------------------------------------
+        let state = {
+            role: 'public',            // 'public' | 'admin'
+            adminName: 'เหรัญญิกพรรค (Admin)',
+            mainTab: 'budget',         // 'budget' | 'finance'
+            financeSubTab: 'detailed', // 'detailed' | 'summary'
+            financePeriod: 'all',      // 'all' | 'q1' | 'q2' | 'q3' | 'q4'
+            ledgerTypeFilter: 'all',   // 'all' | 'income' | 'expense'
+            highlightedProjectId: null,
+            projects: [],
+            transactions: [],
+            deletionLogs: []
+        };
+
+        let budgetPieChartInstance = null;
+        let financePieChartInstance = null;
+
+        function initState() {
+            const savedProj = localStorage.getItem('party_trans_v3_projects');
+            const savedTx = localStorage.getItem('party_trans_v3_tx');
+            const savedDel = localStorage.getItem('party_trans_v3_del');
+            state.projects = savedProj ? JSON.parse(savedProj) : JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
+            state.transactions = savedTx ? JSON.parse(savedTx) : JSON.parse(JSON.stringify(DEFAULT_TRANSACTIONS));
+            state.deletionLogs = savedDel ? JSON.parse(savedDel) : JSON.parse(JSON.stringify(DEFAULT_DELETION_LOGS));
+        }
+
+        function saveState() {
+            localStorage.setItem('party_trans_v3_projects', JSON.stringify(state.projects));
+            localStorage.setItem('party_trans_v3_tx', JSON.stringify(state.transactions));
+            localStorage.setItem('party_trans_v3_del', JSON.stringify(state.deletionLogs));
+        }
+
+        function resetDemoData() {
+            state.projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
+            state.transactions = JSON.parse(JSON.stringify(DEFAULT_TRANSACTIONS));
+            state.deletionLogs = JSON.parse(JSON.stringify(DEFAULT_DELETION_LOGS));
+            state.highlightedProjectId = null;
+            saveState();
+            renderAll();
+            showToast('รีเซ็ตข้อมูลตัวอย่างเริ่มต้นเรียบร้อยแล้ว');
+        }
+
+        function syncGlobalAdminName(val) {
+            state.adminName = val.trim() || 'ผู้ดูแลระบบ (Admin)';
+        }
+
+        function getCurrentDateStr() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function getCurrentTimeStr() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            return `${hh}:${mm}`;
+        }
+
+        // -------------------------------------------------------------------
+        // 3. HELPER FUNCTIONS
+        // -------------------------------------------------------------------
+        function formatLSD(num, showSign = false) {
+            const absVal = Math.abs(Number(num)).toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            if (showSign) {
+                return (num >= 0 ? '+' : '-') + absVal + ' LSD';
+            }
+            return (num < 0 ? '-' : '') + absVal + ' LSD';
+        }
+
+        function getProjectActualSpent(projectId) {
+            // นับเฉพาะค่าใช้จ่ายจริงของโครงการ (ไม่นับรายการ "เพิ่มงบประมาณโครงการ" เพราะรายการนั้นถูกนำไปบวกเพิ่มในเพดานงบโครงการแล้ว)
+            return state.transactions
+                .filter(tx => tx.type === 'expense' && tx.projectId === projectId && tx.category !== 'เพิ่มงบประมาณโครงการ')
+                .reduce((sum, tx) => sum + Number(tx.amount), 0);
+        }
+
+        function filterTransactionsByPeriod(txList, period) {
+            if (period === 'all') return txList;
+            const ranges = {
+                'q1': ['2026-01-01', '2026-03-31'],
+                'q2': ['2026-04-01', '2026-06-30'],
+                'q3': ['2026-07-01', '2026-09-30'],
+                'q4': ['2026-10-01', '2026-12-31']
+            };
+            const [start, end] = ranges[period] || ['0000-01-01', '9999-12-31'];
+            return txList.filter(tx => tx.date >= start && tx.date <= end);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3500);
+        }
+
+        // -------------------------------------------------------------------
+        // 4. ROLE & TAB NAVIGATION
+        // -------------------------------------------------------------------
+        function setRoleMode(role) {
+            state.role = role;
+            const btnPublic = document.getElementById('btn-mode-public');
+            const btnAdmin = document.getElementById('btn-mode-admin');
+            const banner = document.getElementById('admin-banner');
+            const btnAddProj = document.getElementById('btn-add-project');
+            const btnAddTx = document.getElementById('btn-add-tx');
+            const thActions = document.getElementById('th-ledger-actions');
+
+            if (role === 'admin') {
+                btnAdmin.className = 'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-gold text-obsidian shadow-sm cursor-pointer';
+                btnPublic.className = 'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-neutral-400 hover:text-white cursor-pointer';
+                banner.classList.remove('hidden');
+                btnAddProj.classList.remove('hidden');
+                btnAddProj.classList.add('inline-flex');
+                btnAddTx.classList.remove('hidden');
+                btnAddTx.classList.add('inline-flex');
+                thActions.classList.remove('hidden');
+            } else {
+                btnPublic.className = 'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-gold text-obsidian shadow-sm cursor-pointer';
+                btnAdmin.className = 'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-neutral-400 hover:text-white cursor-pointer';
+                banner.classList.add('hidden');
+                btnAddProj.classList.add('hidden');
+                btnAddProj.classList.remove('inline-flex');
+                btnAddTx.classList.add('hidden');
+                btnAddTx.classList.remove('inline-flex');
+                thActions.classList.add('hidden');
+            }
+            renderAll();
+        }
+
+        function switchMainTab(tab) {
+            state.mainTab = tab;
+            const btnBudget = document.getElementById('main-tab-budget');
+            const btnFinance = document.getElementById('main-tab-finance');
+            const viewBudget = document.getElementById('view-budget');
+            const viewFinance = document.getElementById('view-finance');
+
+            if (tab === 'budget') {
+                btnBudget.className = 'group inline-flex items-center gap-2.5 py-3.5 px-5 border-b-2 border-gold text-gold font-semibold text-sm sm:text-base whitespace-nowrap transition-all cursor-pointer';
+                btnFinance.className = 'group inline-flex items-center gap-2.5 py-3.5 px-5 border-b-2 border-transparent text-neutral-400 hover:text-neutral-200 hover:border-neutral-700 font-medium text-sm sm:text-base whitespace-nowrap transition-all cursor-pointer';
+                viewBudget.classList.remove('hidden');
+                viewFinance.classList.add('hidden');
+                renderBudgetTab();
+            } else {
+                btnFinance.className = 'group inline-flex items-center gap-2.5 py-3.5 px-5 border-b-2 border-gold text-gold font-semibold text-sm sm:text-base whitespace-nowrap transition-all cursor-pointer';
+                btnBudget.className = 'group inline-flex items-center gap-2.5 py-3.5 px-5 border-b-2 border-transparent text-neutral-400 hover:text-neutral-200 hover:border-neutral-700 font-medium text-sm sm:text-base whitespace-nowrap transition-all cursor-pointer';
+                viewFinance.classList.remove('hidden');
+                viewBudget.classList.add('hidden');
+                renderFinanceTab();
+            }
+            lucide.createIcons();
+        }
+
+        function switchFinanceSubTab(subTab) {
+            state.financeSubTab = subTab;
+            const btnDet = document.getElementById('subtab-btn-detailed');
+            const btnSum = document.getElementById('subtab-btn-summary');
+            const viewDet = document.getElementById('subview-detailed');
+            const viewSum = document.getElementById('subview-summary');
+            const btnPrint = document.getElementById('btn-print-statement');
+
+            if (subTab === 'detailed') {
+                btnDet.className = 'flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all bg-gold text-obsidian shadow-sm cursor-pointer';
+                btnSum.className = 'flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all text-neutral-400 hover:text-white cursor-pointer';
+                viewDet.classList.remove('hidden');
+                viewSum.classList.add('hidden');
+                btnPrint.classList.add('hidden');
+                btnPrint.classList.remove('inline-flex');
+            } else {
+                btnSum.className = 'flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all bg-gold text-obsidian shadow-sm cursor-pointer';
+                btnDet.className = 'flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all text-neutral-400 hover:text-white cursor-pointer';
+                viewSum.classList.remove('hidden');
+                viewDet.classList.add('hidden');
+                btnPrint.classList.remove('hidden');
+                btnPrint.classList.add('inline-flex');
+            }
+            renderFinanceTab();
+        }
+
+        // -------------------------------------------------------------------
+        // 5. MAIN TAB 1: งบประมาณ & ความคืบหน้าโครงการ (STATE BUDGET ONLY)
+        // -------------------------------------------------------------------
+        function highlightProject(projectId) {
+            state.highlightedProjectId = (state.highlightedProjectId === projectId) ? null : projectId;
+            renderBudgetTab();
+        }
+
+        function renderBudgetTab() {
+            let totalStateBudget = 0;
+            let totalStateSpent = 0;
+            let overBudgetCount = 0;
+
+            const enrichedProjects = state.projects.map((p, idx) => {
+                const actualSpent = getProjectActualSpent(p.id);
+                const remaining = Number(p.budget) - actualSpent;
+                const isOver = actualSpent > Number(p.budget);
+                if (isOver) overBudgetCount++;
+
+                totalStateBudget += Number(p.budget);
+                totalStateSpent += actualSpent;
+
+                return {
+                    ...p,
+                    actualSpent,
+                    remaining,
+                    isOver,
+                    color: PIE_PALETTE[idx % PIE_PALETTE.length]
+                };
+            });
+
+            const totalRemaining = totalStateBudget - totalStateSpent;
+            const spentPct = totalStateBudget > 0 ? (totalStateSpent / totalStateBudget) * 100 : 0;
+
+            // Update 3 KPI Cards
+            document.getElementById('kpi-state-total-budget').textContent = formatLSD(totalStateBudget);
+            document.getElementById('kpi-state-total-spent').textContent = formatLSD(totalStateSpent);
+            document.getElementById('kpi-state-spent-pct').textContent = spentPct.toFixed(1) + '%';
+            
+            const remEl = document.getElementById('kpi-state-remaining');
+            remEl.textContent = formatLSD(totalRemaining);
+            remEl.className = `text-2xl sm:text-3xl font-bold font-mono tabular-nums ${totalRemaining < 0 ? 'text-rose-400' : 'text-emerald-400'}`;
+
+            const statusNote = document.getElementById('kpi-state-status-note');
+            if (overBudgetCount > 0) {
+                statusNote.innerHTML = `<span class="text-rose-400 font-medium">แจ้งเตือน: มี ${overBudgetCount} โครงการที่ใช้จ่ายเกินวงเงินรัฐ</span>`;
+            } else {
+                statusNote.innerHTML = `<span class="text-emerald-400/90">ทุกโครงการอยู่ภายใต้กรอบงบประมาณที่รัฐอนุมัติ</span>`;
+            }
+
+            document.getElementById('budget-proj-count-badge').textContent = enrichedProjects.length;
+
+            // Render Full Pie Chart (cutout: '0%')
+            const ctx = document.getElementById('budgetFullPieChart').getContext('2d');
+            if (budgetPieChartInstance) {
+                budgetPieChartInstance.destroy();
+            }
+
+            budgetPieChartInstance = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: enrichedProjects.map(p => p.name),
+                    datasets: [{
+                        data: enrichedProjects.map(p => p.budget),
+                        backgroundColor: enrichedProjects.map(p => p.color),
+                        borderColor: '#141414',
+                        borderWidth: 3,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '0%', // Full Pie Chart
+                    onClick: (event, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            const clicked = enrichedProjects[idx];
+                            if (clicked) highlightProject(clicked.id);
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0A0A0A',
+                            titleColor: '#F3E5AB',
+                            bodyColor: '#FFFFFF',
+                            borderColor: 'rgba(212, 175, 55, 0.45)',
+                            borderWidth: 1,
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    const val = Number(context.raw);
+                                    const pct = totalStateBudget > 0 ? ((val / totalStateBudget) * 100).toFixed(1) : 0;
+                                    return ` งบรัฐจัดสรร: ${val.toLocaleString('en-US', { minimumFractionDigits: 2 })} LSD (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Render Interactive Summary Legend List Next to Full Pie Chart
+            const legendListEl = document.getElementById('budget-chart-legend-list');
+            legendListEl.innerHTML = enrichedProjects.map(p => {
+                const sharePct = totalStateBudget > 0 ? ((p.budget / totalStateBudget) * 100).toFixed(1) : '0.0';
+                const isSelected = state.highlightedProjectId === p.id;
+                return `
+                    <div onclick="highlightProject('${p.id}')" class="p-3.5 rounded-xl bg-obsidian/70 border ${isSelected ? 'border-gold shadow-gold-glow' : 'border-neutral-800/90 hover:border-gold/40'} transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background-color: ${p.color}"></span>
+                            <div class="min-w-0">
+                                <div class="text-sm font-semibold text-white truncate">${p.id}: ${p.name}</div>
+                                <div class="text-xs text-neutral-400">${p.category}</div>
+                            </div>
+                        </div>
+                        <div class="flex sm:flex-col items-baseline sm:items-end justify-between shrink-0 pl-6 sm:pl-0">
+                            <span class="font-mono font-bold text-sm text-gold-light">${formatLSD(p.budget)}</span>
+                            <span class="text-xs font-mono text-neutral-400">สัดส่วน ${sharePct}%</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Render Project Cards Grid
+            const gridEl = document.getElementById('projects-grid');
+            gridEl.innerHTML = enrichedProjects.map(p => {
+                const spendPct = p.budget > 0 ? (p.actualSpent / p.budget) * 100 : 0;
+                const isHighlighted = state.highlightedProjectId === p.id;
+
+                let statusBadge = '';
+                if (p.isOver) {
+                    statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/35">เกินงบประมาณ</span>`;
+                } else if (p.status === 'completed') {
+                    statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/35">เสร็จสิ้น</span>`;
+                } else if (p.status === 'in_progress') {
+                    statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gold/15 text-gold border border-gold/35">กำลังดำเนินการ</span>`;
+                } else {
+                    statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/35">อนุมัติแล้ว</span>`;
+                }
+
+                const adminActionBtns = state.role === 'admin'
+                    ? `<div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="openProjectModal('${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-neutral-800 hover:bg-gold hover:text-obsidian text-xs font-medium text-neutral-200 transition-colors cursor-pointer">
+                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                            <span>แก้ไข/อัปเดต</span>
+                        </button>
+                        <button onclick="openDeleteModal('project', '${p.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-medium transition-colors cursor-pointer" title="ลบโครงการ">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>ลบ</span>
+                        </button>
+                       </div>`
+                    : '';
+
+                return `
+                    <div class="bg-charcoal rounded-2xl p-5 border ${isHighlighted ? 'border-gold shadow-gold-glow' : (p.isOver ? 'border-rose-500/40' : 'border-neutral-800/90')} flex flex-col justify-between transition-all">
+                        <div>
+                            <!-- Top Row: Code, Status & Admin Actions -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="inline-flex items-center gap-1.5 text-xs font-mono text-neutral-300 bg-obsidian px-2.5 py-1 rounded-lg border border-neutral-800">
+                                        <span class="w-2 h-2 rounded-full" style="background-color: ${p.color}"></span>
+                                        ${p.id}
+                                    </span>
+                                    ${statusBadge}
+                                </div>
+                                ${adminActionBtns}
+                            </div>
+
+                            <div class="text-xs text-gold mb-1">${p.category}</div>
+                            <h4 class="text-base sm:text-lg font-bold text-white mb-2">${p.name}</h4>
+                            
+                            <!-- Activity Update Box -->
+                            <div class="bg-obsidian/75 rounded-xl p-3.5 border border-neutral-800/80 mb-3">
+                                <div class="text-[11px] uppercase tracking-wider text-neutral-400 font-medium mb-1">อัปเดตการดำเนินงาน (นำเงินก้อนนี้ไปทำอะไรบ้าง):</div>
+                                <p class="text-xs sm:text-sm text-neutral-200 leading-relaxed">${p.description}</p>
+                            </div>
+
+                            <!-- Timestamp & Updater Meta -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-400 bg-obsidian/40 px-3 py-2 rounded-lg border border-neutral-800/60 mb-4">
+                                <span class="inline-flex items-center gap-1">
+                                    <i data-lucide="clock" class="w-3 h-3 text-gold"></i>
+                                    อัปเดตล่าสุด: <strong class="font-mono text-neutral-200">${p.updatedDate} ${p.updatedTime} น.</strong>
+                                </span>
+                                <span class="inline-flex items-center gap-1">
+                                    <i data-lucide="user-check" class="w-3 h-3 text-gold"></i>
+                                    โดย: <strong class="text-gold-light">${p.updatedBy}</strong>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Financial & Progress Metrics -->
+                        <div class="space-y-3.5 pt-3 border-t border-neutral-800/80">
+                            <div class="grid grid-cols-3 gap-2 text-xs">
+                                <div class="bg-obsidian/50 p-2.5 rounded-lg border border-neutral-800/60">
+                                    <span class="text-neutral-400 block mb-0.5">งบโครงการตั้งไว้</span>
+                                    <span class="font-mono font-bold text-gold-light text-xs sm:text-sm">${formatLSD(p.budget)}</span>
+                                </div>
+                                <div class="bg-obsidian/50 p-2.5 rounded-lg border border-neutral-800/60">
+                                    <span class="text-neutral-400 block mb-0.5">ใช้จ่ายจริงแล้ว</span>
+                                    <span class="font-mono font-bold ${p.isOver ? 'text-rose-400' : 'text-white'} text-xs sm:text-sm">${formatLSD(p.actualSpent)}</span>
+                                </div>
+                                <div class="bg-obsidian/50 p-2.5 rounded-lg border border-neutral-800/60 text-right">
+                                    <span class="text-neutral-400 block mb-0.5">${p.isOver ? 'เกินงบ' : 'คงเหลือ'}</span>
+                                    <span class="font-mono font-bold ${p.isOver ? 'text-rose-400' : 'text-emerald-400'} text-xs sm:text-sm">
+                                        ${p.isOver ? '+' + formatLSD(Math.abs(p.remaining)) : formatLSD(p.remaining)}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Work Progress Bar -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-1.5">
+                                    <span class="text-neutral-400">ความคืบหน้าโครงการ: <strong class="text-gold">${p.progress}%</strong></span>
+                                    <span class="text-neutral-400">เบิกจ่ายงบ: <strong class="${p.isOver ? 'text-rose-400' : 'text-neutral-200'}">${spendPct.toFixed(1)}%</strong></span>
+                                </div>
+                                <div class="w-full h-2.5 bg-obsidian rounded-full overflow-hidden border border-neutral-800">
+                                    <div class="h-full rounded-full transition-all duration-500 ${p.isOver ? 'bg-rose-500' : (p.status === 'completed' ? 'bg-emerald-400' : 'bg-gold')}" style="width: ${p.progress}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // -------------------------------------------------------------------
+        // 6. MAIN TAB 2: งบการเงิน (FULL PIE CHART + แบบละเอียด & แบบสรุป)
+        // -------------------------------------------------------------------
+        function setFinancePeriod(period) {
+            state.financePeriod = period;
+            ['all', 'q1', 'q2', 'q3', 'q4'].forEach(p => {
+                const btn = document.getElementById(`fin-period-${p}`);
+                if (p === period) {
+                    btn.className = 'px-3 py-1.5 rounded-lg bg-gold text-obsidian font-semibold transition-all cursor-pointer';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-neutral-400 hover:text-white transition-all cursor-pointer';
+                }
+            });
+            renderFinanceTab();
+        }
+
+        function setLedgerTypeFilter(type) {
+            state.ledgerTypeFilter = type;
+            ['all', 'income', 'expense'].forEach(t => {
+                const btn = document.getElementById(`tx-filter-${t}`);
+                if (t === type) {
+                    btn.className = 'px-3 py-1.5 rounded-lg bg-gold text-obsidian font-semibold transition-all cursor-pointer';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-neutral-400 hover:text-white transition-all cursor-pointer';
+                }
+            });
+            renderFinanceTab();
+        }
+
+        function populateProjectDropdowns() {
+            const modalSelect = document.getElementById('tx-project');
+            const currentVal = modalSelect.value;
+
+            modalSelect.innerHTML = `<option value="">-- ไม่ระบุโครงการ / รายการทั่วไป --</option>` +
+                state.projects.map(p => `<option value="${p.id}">${p.id}: ${p.name} (งบปัจจุบัน: ${formatLSD(p.budget)})</option>`).join('');
+            if (currentVal && state.projects.some(p => p.id === currentVal)) {
+                modalSelect.value = currentVal;
+            }
+        }
+
+        function renderFinanceTab() {
+            populateProjectDropdowns();
+
+            const periodLabels = {
+                'all': 'ประจำปี 2569 (ทั้งหมด)',
+                'q1': 'ไตรมาสที่ 1 (ม.ค. - มี.ค. 2569)',
+                'q2': 'ไตรมาสที่ 2 (เม.ย. - มิ.ย. 2569)',
+                'q3': 'ไตรมาสที่ 3 (ก.ค. - ก.ย. 2569)',
+                'q4': 'ไตรมาสที่ 4 (ต.ค. - ธ.ค. 2569)'
+            };
+            document.getElementById('fin-chart-subtitle').textContent = `งวดบัญชี: ${periodLabels[state.financePeriod]}`;
+            document.getElementById('stmt-doc-period').textContent = `งวด: ${periodLabels[state.financePeriod]}`;
+
+            const periodTxs = filterTransactionsByPeriod(state.transactions, state.financePeriod);
+
+            let totalIncome = 0;
+            let totalExpense = 0;
+            let incomeCount = 0;
+            let expenseCount = 0;
+
+            periodTxs.forEach(tx => {
+                const amt = Number(tx.amount);
+                if (tx.type === 'income') {
+                    totalIncome += amt;
+                    incomeCount++;
+                } else {
+                    totalExpense += amt;
+                    expenseCount++;
+                }
+            });
+
+            const netBalance = totalIncome - totalExpense;
+            const positiveBalanceForPie = Math.max(netBalance, 0);
+            const pieTotal = totalIncome + totalExpense + positiveBalanceForPie;
+
+            const incPct = pieTotal > 0 ? (totalIncome / pieTotal) * 100 : 0;
+            const expPct = pieTotal > 0 ? (totalExpense / pieTotal) * 100 : 0;
+            const balPct = pieTotal > 0 ? (positiveBalanceForPie / pieTotal) * 100 : 0;
+
+            // Update 3 Summary Cards next to Finance Full Pie Chart
+            document.getElementById('fin-card-income-val').textContent = formatLSD(totalIncome);
+            document.getElementById('fin-card-income-sub').textContent = `จาก ${incomeCount} รายการรับเงินเข้าบัญชี`;
+            document.getElementById('fin-card-income-pct').textContent = `สัดส่วน ${incPct.toFixed(1)}%`;
+
+            document.getElementById('fin-card-expense-val').textContent = formatLSD(totalExpense);
+            document.getElementById('fin-card-expense-sub').textContent = `จาก ${expenseCount} รายการเบิกจ่าย`;
+            document.getElementById('fin-card-expense-pct').textContent = `สัดส่วน ${expPct.toFixed(1)}%`;
+
+            document.getElementById('fin-card-balance-val').textContent = formatLSD(netBalance);
+            document.getElementById('fin-card-balance-pct').textContent = `สัดส่วน ${balPct.toFixed(1)}%`;
+
+            // Render Full Pie Chart (3 Slices: รายได้, ค่าใช้จ่าย, คงเหลือ)
+            const ctx = document.getElementById('financeFullPieChart').getContext('2d');
+            if (financePieChartInstance) {
+                financePieChartInstance.destroy();
+            }
+
+            financePieChartInstance = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['รายได้ (Income)', 'ค่าใช้จ่าย (Expense)', 'คงเหลือ (Remaining Balance)'],
+                    datasets: [{
+                        data: [totalIncome, totalExpense, positiveBalanceForPie],
+                        backgroundColor: ['#10B981', '#EF4444', '#D4AF37'],
+                        borderColor: '#141414',
+                        borderWidth: 3,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '0%', // Full Pie Chart (ไม่เจาะรูตรงกลาง)
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0A0A0A',
+                            titleColor: '#F3E5AB',
+                            bodyColor: '#FFFFFF',
+                            borderColor: 'rgba(212, 175, 55, 0.45)',
+                            borderWidth: 1,
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    const val = Number(context.raw);
+                                    const pct = pieTotal > 0 ? ((val / pieTotal) * 100).toFixed(1) : 0;
+                                    return ` ${val.toLocaleString('en-US', { minimumFractionDigits: 2 })} LSD (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Render Both Sub-views + Deletion Audit Log
+            renderDetailedLedger(periodTxs);
+            renderSummaryStatement(periodTxs, totalIncome, totalExpense, netBalance);
+            renderDeletionAuditLog();
+            lucide.createIcons();
+        }
+
+        // Render Sub-tab 1: แบบละเอียด (Transaction Ledger)
+        function renderDetailedLedger(periodTxs) {
+            // Sort chronologically ascending to calculate accurate Running Balance
+            const sortedAsc = [...periodTxs].sort((a, b) => {
+                const dtA = `${a.date} ${a.time || '00:00'}`;
+                const dtB = `${b.date} ${b.time || '00:00'}`;
+                return dtA.localeCompare(dtB) || a.id.localeCompare(b.id);
+            });
+            let runningBalance = 0;
+
+            const enrichedAsc = sortedAsc.map(tx => {
+                const amt = Number(tx.amount);
+                if (tx.type === 'income') {
+                    runningBalance += amt;
+                } else {
+                    runningBalance -= amt;
+                }
+                return { ...tx, runningBalance };
+            });
+
+            const searchQuery = document.getElementById('ledger-search').value.toLowerCase().trim();
+            const catFilter = document.getElementById('ledger-category-filter').value;
+
+            // Reverse to display newest first
+            const filteredDisplay = enrichedAsc.reverse().filter(tx => {
+                if (state.ledgerTypeFilter !== 'all' && tx.type !== state.ledgerTypeFilter) return false;
+                if (catFilter !== 'all' && tx.category !== catFilter) return false;
+                if (searchQuery) {
+                    const hay = `${tx.id} ${tx.title} ${tx.category} ${tx.party} ${tx.updatedBy || ''}`.toLowerCase();
+                    if (!hay.includes(searchQuery)) return false;
+                }
+                return true;
+            });
+
+            const tbody = document.getElementById('ledger-table-body');
+            const emptyState = document.getElementById('ledger-empty-state');
+
+            if (filteredDisplay.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = filteredDisplay.map(tx => {
+                const isInc = tx.type === 'income';
+                const projObj = state.projects.find(p => p.id === tx.projectId);
+                const projBadge = projObj
+                    ? `<div class="text-[11px] text-gold-light font-medium mb-0.5">โครงการ: ${projObj.id} • ${projObj.name}</div>`
+                    : '';
+
+                const catBadgeClass = isInc
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                    : (tx.category === 'เพิ่มงบประมาณโครงการ'
+                        ? 'bg-gold/15 text-gold-light border-gold/35'
+                        : 'bg-rose-500/15 text-rose-300 border-rose-500/30');
+
+                const adminActionCell = state.role === 'admin'
+                    ? `<td class="py-3.5 px-4 text-center whitespace-nowrap">
+                        <button onclick="openDeleteModal('transaction', '${tx.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-medium transition-colors cursor-pointer" title="ลบรายการนี้ (บังคับระบุเหตุผล)">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>ลบ</span>
+                        </button>
+                       </td>`
+                    : '';
+
+                return `
+                    <tr class="hover:bg-charcoalLight/50 transition-colors">
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <div class="font-mono text-xs text-white">${tx.date} <span class="text-gold">${tx.time || '00:00'} น.</span></div>
+                            <div class="font-mono text-[11px] text-neutral-500">${tx.id}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-medium text-white">${tx.title}</div>
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border ${catBadgeClass}">
+                                ${tx.category}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            ${projBadge}
+                            <div class="text-xs text-neutral-300">${tx.party}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-mono font-semibold whitespace-nowrap text-emerald-400">
+                            ${isInc ? '+' + Number(tx.amount).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '-'}
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-mono font-semibold whitespace-nowrap text-rose-400">
+                            ${!isInc ? '-' + Number(tx.amount).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '-'}
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-mono font-medium text-gold-light whitespace-nowrap">
+                            ${tx.runningBalance.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <span class="text-xs text-neutral-300">${tx.updatedBy || 'เหรัญญิกพรรค (Admin)'}</span>
+                        </td>
+                        ${adminActionCell}
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Render Sub-tab 2: แบบสรุป (งบแสดงรายได้และค่าใช้จ่าย รูปแบบงบกำไรขาดทุน)
+        function renderSummaryStatement(periodTxs, totalIncome, totalExpense, netBalance) {
+            // 1. Group Income by 2 Core Categories: 'รายได้จากโครงการ' & 'รายได้อื่นๆ'
+            const incomeGroups = INCOME_CATEGORIES.map(cat => {
+                const items = periodTxs.filter(tx => tx.type === 'income' && tx.category === cat.name);
+                const subtotal = items.reduce((s, tx) => s + Number(tx.amount), 0);
+                return {
+                    categoryName: cat.name,
+                    subtotal,
+                    items
+                };
+            });
+
+            document.getElementById('stmt-revenue-body').innerHTML = incomeGroups.map(grp => {
+                const pct = totalIncome > 0 ? (grp.subtotal / totalIncome) * 100 : 0;
+                const itemDetailsHtml = grp.items.length === 0
+                    ? `<span class="text-xs text-neutral-500 italic">ไม่มีรายการในงวดบัญชีนี้</span>`
+                    : `<div class="space-y-1.5">` + grp.items.map(item => `
+                        <div class="flex flex-wrap items-center justify-between gap-2 bg-obsidian/80 px-3 py-1.5 rounded-lg border border-emerald-500/20 text-xs">
+                            <div>
+                                <span class="text-white font-medium">${item.title}</span>
+                                <span class="block text-[11px] text-emerald-300/80">ที่มา: ${item.party}</span>
+                            </div>
+                            <span class="font-mono text-emerald-400 font-semibold">${formatLSD(item.amount)}</span>
+                        </div>
+                    `).join('') + `</div>`;
+
+                return `
+                    <tr class="hover:bg-charcoalLight/40 transition-colors">
+                        <td class="py-3.5 px-3 align-top">
+                            <div class="font-semibold text-white">${grp.categoryName}</div>
+                            <div class="text-xs text-neutral-500 mt-0.5">จำนวน ${grp.items.length} รายการ</div>
+                        </td>
+                        <td class="py-3.5 px-3 align-top">
+                            ${itemDetailsHtml}
+                        </td>
+                        <td class="py-3.5 px-3 align-top text-right font-mono text-xs text-neutral-300">
+                            ${pct.toFixed(1)}%
+                        </td>
+                        <td class="py-3.5 px-3 align-top text-right font-mono font-semibold text-emerald-400 whitespace-nowrap">
+                            ${formatLSD(grp.subtotal)}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // 2. Group Expenses by 2 Core Categories: 'เพิ่มงบประมาณโครงการ' & 'ค่าใช้จ่ายอื่นๆ'
+            const expenseGroups = EXPENSE_CATEGORIES.map(cat => {
+                const items = periodTxs.filter(tx => tx.type === 'expense' && tx.category === cat.name);
+                const subtotal = items.reduce((s, tx) => s + Number(tx.amount), 0);
+                return {
+                    categoryName: cat.name,
+                    subtotal,
+                    items
+                };
+            });
+
+            document.getElementById('stmt-expense-body').innerHTML = expenseGroups.map(grp => {
+                const pct = totalExpense > 0 ? (grp.subtotal / totalExpense) * 100 : 0;
+                const itemDetailsHtml = grp.items.length === 0
+                    ? `<span class="text-xs text-neutral-500 italic">ไม่มีรายการเบิกจ่ายในงวดบัญชีนี้</span>`
+                    : `<div class="space-y-1.5">` + grp.items.map(item => {
+                        const pObj = state.projects.find(p => p.id === item.projectId);
+                        const projTag = pObj ? `<span class="text-gold-light">[โครงการ ${pObj.id}: ${pObj.name}]</span> ` : '';
+                        return `
+                            <div class="flex flex-wrap items-center justify-between gap-2 bg-obsidian/80 px-3 py-1.5 rounded-lg border border-rose-500/20 text-xs">
+                                <div>
+                                    <span class="text-white font-medium">${item.title}</span>
+                                    <span class="block text-[11px] text-neutral-400">${projTag}ผู้รับเงิน/รายละเอียด: ${item.party}</span>
+                                </div>
+                                <span class="font-mono text-rose-400 font-semibold">${formatLSD(item.amount)}</span>
+                            </div>
+                        `;
+                    }).join('') + `</div>`;
+
+                return `
+                    <tr class="hover:bg-charcoalLight/40 transition-colors">
+                        <td class="py-3.5 px-3 align-top">
+                            <div class="font-semibold text-white">${grp.categoryName}</div>
+                            <div class="text-xs text-neutral-500 mt-0.5">จำนวน ${grp.items.length} รายการ</div>
+                        </td>
+                        <td class="py-3.5 px-3 align-top">
+                            ${itemDetailsHtml}
+                        </td>
+                        <td class="py-3.5 px-3 align-top text-right font-mono text-xs text-neutral-300">
+                            ${pct.toFixed(1)}%
+                        </td>
+                        <td class="py-3.5 px-3 align-top text-right font-mono font-semibold text-rose-400 whitespace-nowrap">
+                            ${formatLSD(grp.subtotal)}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // 3. Update Totals & Bottom Net Surplus Section
+            document.getElementById('stmt-total-revenue-cell').textContent = formatLSD(totalIncome);
+            document.getElementById('stmt-total-expense-cell').textContent = formatLSD(totalExpense);
+
+            document.getElementById('stmt-eq-rev').textContent = formatLSD(totalIncome);
+            document.getElementById('stmt-eq-exp').textContent = formatLSD(totalExpense);
+
+            const statusLabel = document.getElementById('stmt-net-status-label');
+            const netValEl = document.getElementById('stmt-net-balance-val');
+
+            if (netBalance >= 0) {
+                statusLabel.textContent = 'คงเหลือสุทธิ (Net Surplus)';
+                netValEl.textContent = formatLSD(netBalance, true);
+            } else {
+                statusLabel.textContent = 'รายจ่ายสูงกว่ารายรับสุทธิ (Net Deficit)';
+                netValEl.textContent = formatLSD(netBalance, true);
+            }
+        }
+
+        // Render Deletion Audit Log Table
+        function renderDeletionAuditLog() {
+            document.getElementById('audit-deleted-count').textContent = state.deletionLogs.length;
+            const tbody = document.getElementById('deletion-audit-body');
+
+            if (state.deletionLogs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-neutral-500 text-xs">ยังไม่มีประวัติการลบข้อมูลในระบบ</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = state.deletionLogs.map(log => `
+                <tr class="hover:bg-charcoalLight/40 transition-colors">
+                    <td class="py-3 px-4 font-mono text-xs text-rose-300 whitespace-nowrap">${log.deletedAt} น.</td>
+                    <td class="py-3 px-4 whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[11px]">${log.itemType}</span>
+                    </td>
+                    <td class="py-3 px-4 text-neutral-200 font-medium">${log.itemSummary}</td>
+                    <td class="py-3 px-4 text-right font-mono text-neutral-300 whitespace-nowrap">${formatLSD(log.amount)}</td>
+                    <td class="py-3 px-4 text-xs text-neutral-400 whitespace-nowrap">${log.originalUpdater}</td>
+                    <td class="py-3 px-4 text-xs text-gold-light font-medium whitespace-nowrap">${log.deletedBy}</td>
+                    <td class="py-3 px-4 text-xs text-rose-200 bg-rose-500/5">${log.reason}</td>
+                </tr>
+            `).join('');
+        }
+
+        // -------------------------------------------------------------------
+        // 7. ADMIN MODALS & CRUD ACTIONS (WITH TIMESTAMP, UPDATER & AUDIT)
+        // -------------------------------------------------------------------
+        function openProjectModal(projectId = null) {
+            const modal = document.getElementById('modal-project');
+            const titleEl = document.getElementById('modal-project-title');
+
+            if (projectId) {
+                const p = state.projects.find(item => item.id === projectId);
+                titleEl.textContent = `แก้ไข / อัปเดตความคืบหน้าโครงการ (${p.id})`;
+                document.getElementById('proj-id').value = p.id;
+                document.getElementById('proj-name').value = p.name;
+                document.getElementById('proj-category').value = p.category;
+                document.getElementById('proj-status').value = p.status;
+                document.getElementById('proj-budget').value = p.budget;
+                document.getElementById('proj-progress').value = p.progress;
+                document.getElementById('proj-desc').value = p.description;
+            } else {
+                titleEl.textContent = 'เพิ่มโครงการใหม่ (งบประมาณจากรัฐ)';
+                document.getElementById('form-project').reset();
+                document.getElementById('proj-id').value = '';
+            }
+
+            // Default current date, time, and admin name
+            document.getElementById('proj-date').value = getCurrentDateStr();
+            document.getElementById('proj-time').value = getCurrentTimeStr();
+            document.getElementById('proj-updater').value = state.adminName;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeProjectModal() {
+            const modal = document.getElementById('modal-project');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveProject(e) {
+            e.preventDefault();
+            const id = document.getElementById('proj-id').value;
+            const nextNum = String(state.projects.length + 1).padStart(2, '0');
+            const updaterName = document.getElementById('proj-updater').value.trim();
+            state.adminName = updaterName;
+            document.getElementById('global-admin-name').value = updaterName;
+
+            const projectObj = {
+                id: id || 'PRJ-' + nextNum,
+                name: document.getElementById('proj-name').value.trim(),
+                category: document.getElementById('proj-category').value,
+                status: document.getElementById('proj-status').value,
+                budget: Number(document.getElementById('proj-budget').value),
+                progress: Number(document.getElementById('proj-progress').value),
+                updatedDate: document.getElementById('proj-date').value,
+                updatedTime: document.getElementById('proj-time').value,
+                updatedBy: updaterName,
+                description: document.getElementById('proj-desc').value.trim()
+            };
+
+            if (id) {
+                const idx = state.projects.findIndex(p => p.id === id);
+                if (idx !== -1) state.projects[idx] = projectObj;
+                showToast(`อัปเดตโครงการโดย ${updaterName} เรียบร้อยแล้ว`);
+            } else {
+                state.projects.push(projectObj);
+                showToast(`เพิ่มโครงการใหม่โดย ${updaterName} เรียบร้อยแล้ว`);
+            }
+
+            saveState();
+            closeProjectModal();
+            renderAll();
+        }
+
+        function toggleTxCategories() {
+            const type = document.querySelector('input[name="tx-type"]:checked').value;
+            const catSelect = document.getElementById('tx-category');
+            const partyLabel = document.getElementById('tx-party-label');
+
+            if (type === 'income') {
+                catSelect.innerHTML = INCOME_CATEGORIES.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+                partyLabel.textContent = 'ที่มาของเงิน (Source of Funds) *';
+            } else {
+                catSelect.innerHTML = EXPENSE_CATEGORIES.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+                partyLabel.textContent = 'ผู้รับเงิน / คู่ค้า / หน่วยงานที่จ่ายให้ *';
+            }
+            onTxCategoryChange();
+        }
+
+        function onTxCategoryChange() {
+            const type = document.querySelector('input[name="tx-type"]:checked').value;
+            const category = document.getElementById('tx-category').value;
+            const projSelect = document.getElementById('tx-project');
+            const projLabel = document.getElementById('tx-project-label');
+            const projHint = document.getElementById('tx-project-hint');
+            const projBox = document.getElementById('tx-project-box');
+
+            if (type === 'expense' && category === 'เพิ่มงบประมาณโครงการ') {
+                projSelect.required = true;
+                projLabel.innerHTML = 'เลือกโครงการที่สร้างไว้เพื่อเพิ่มงบประมาณ <span class="text-rose-400">* (บังคับเลือก)</span>';
+                projHint.classList.remove('hidden');
+                projBox.classList.add('border-gold/50');
+                if (!projSelect.value && state.projects.length > 0) {
+                    projSelect.value = state.projects[0].id;
+                }
+            } else {
+                projSelect.required = false;
+                projLabel.textContent = 'โครงการที่เกี่ยวข้อง (ถ้ามี)';
+                projHint.classList.add('hidden');
+                projBox.classList.remove('border-gold/50');
+            }
+        }
+
+        function openTransactionModal() {
+            const modal = document.getElementById('modal-tx');
+            document.getElementById('form-tx').reset();
+            document.getElementById('tx-date').value = getCurrentDateStr();
+            document.getElementById('tx-time').value = getCurrentTimeStr();
+            document.getElementById('tx-updater').value = state.adminName;
+            populateProjectDropdowns();
+            toggleTxCategories();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeTransactionModal() {
+            const modal = document.getElementById('modal-tx');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveTransaction(e) {
+            e.preventDefault();
+            const type = document.querySelector('input[name="tx-type"]:checked').value;
+            const category = document.getElementById('tx-category').value;
+            const projectId = document.getElementById('tx-project').value;
+            const amount = Number(document.getElementById('tx-amount').value);
+            const dateStr = document.getElementById('tx-date').value;
+            const timeStr = document.getElementById('tx-time').value;
+            const updaterName = document.getElementById('tx-updater').value.trim();
+
+            state.adminName = updaterName;
+            document.getElementById('global-admin-name').value = updaterName;
+
+            const nextNum = String(state.transactions.length + 1).padStart(3, '0');
+            const newTx = {
+                id: 'TX-' + nextNum,
+                date: dateStr,
+                time: timeStr,
+                type: type,
+                title: document.getElementById('tx-title').value.trim(),
+                category: category,
+                projectId: projectId,
+                party: document.getElementById('tx-party').value.trim(),
+                amount: amount,
+                updatedBy: updaterName
+            };
+
+            state.transactions.push(newTx);
+
+            // ถ้าเป็นค่าใช้จ่ายหมวด "เพิ่มงบประมาณโครงการ" ให้บวกเพิ่มวงเงินเข้าไปในโครงการที่เลือกทันที
+            let toastMsg = type === 'income'
+                ? `บันทึกรายได้โดย ${updaterName} เรียบร้อยแล้ว`
+                : `บันทึกค่าใช้จ่ายโดย ${updaterName} เรียบร้อยแล้ว`;
+
+            if (type === 'expense' && category === 'เพิ่มงบประมาณโครงการ' && projectId) {
+                const targetProj = state.projects.find(p => p.id === projectId);
+                if (targetProj) {
+                    targetProj.budget = Number(targetProj.budget) + amount;
+                    targetProj.updatedDate = dateStr;
+                    targetProj.updatedTime = timeStr;
+                    targetProj.updatedBy = updaterName;
+                    targetProj.description += ` [เพิ่มงบประมาณ +${formatLSD(amount)} เมื่อ ${dateStr} ${timeStr} น.]`;
+                    toastMsg = `เพิ่มงบ ${formatLSD(amount)} เข้าโครงการ "${targetProj.name}" เรียบร้อยแล้ว`;
+                }
+            }
+
+            saveState();
+            closeTransactionModal();
+            renderAll();
+            showToast(toastMsg);
+        }
+
+        // -------------------------------------------------------------------
+        // 8. ADMIN DELETION WITH MANDATORY REASON & AUDIT LOG
+        // -------------------------------------------------------------------
+        function openDeleteModal(targetType, targetId) {
+            if (state.role !== 'admin') return;
+
+            const modal = document.getElementById('modal-delete');
+            document.getElementById('del-target-type').value = targetType;
+            document.getElementById('del-target-id').value = targetId;
+            document.getElementById('del-admin-name').value = state.adminName;
+            document.getElementById('del-reason').value = '';
+
+            if (targetType === 'transaction') {
+                const tx = state.transactions.find(t => t.id === targetId);
+                if (!tx) return;
+                document.getElementById('del-target-title').textContent = `${tx.id}: ${tx.title}`;
+                document.getElementById('del-target-meta').textContent = `หมวดหมู่: ${tx.category} | จำนวนเงิน: ${formatLSD(tx.amount)}`;
+            } else if (targetType === 'project') {
+                const proj = state.projects.find(p => p.id === targetId);
+                if (!proj) return;
+                document.getElementById('del-target-title').textContent = `${proj.id}: ${proj.name}`;
+                document.getElementById('del-target-meta').textContent = `งบประมาณโครงการ: ${formatLSD(proj.budget)} | ความคืบหน้า: ${proj.progress}%`;
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeDeleteModal() {
+            const modal = document.getElementById('modal-delete');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmDeleteAction(e) {
+            e.preventDefault();
+            if (state.role !== 'admin') return;
+
+            const targetType = document.getElementById('del-target-type').value;
+            const targetId = document.getElementById('del-target-id').value;
+            const adminName = document.getElementById('del-admin-name').value.trim();
+            const reason = document.getElementById('del-reason').value.trim();
+
+            if (!reason) return;
+
+            state.adminName = adminName;
+            document.getElementById('global-admin-name').value = adminName;
+
+            const deletedTimestamp = `${getCurrentDateStr()} ${getCurrentTimeStr()}`;
+            const nextDelNum = String(state.deletionLogs.length + 1).padStart(3, '0');
+
+            if (targetType === 'transaction') {
+                const tx = state.transactions.find(t => t.id === targetId);
+                if (tx) {
+                    // หากรายการที่ลบเคยเพิ่มงบให้โครงการ ให้หักงบที่เคยเพิ่มออกจากโครงการนั้นคืนด้วย
+                    if (tx.type === 'expense' && tx.category === 'เพิ่มงบประมาณโครงการ' && tx.projectId) {
+                        const proj = state.projects.find(p => p.id === tx.projectId);
+                        if (proj) {
+                            proj.budget = Math.max(0, Number(proj.budget) - Number(tx.amount));
+                        }
+                    }
+
+                    state.deletionLogs.unshift({
+                        id: 'DEL-' + nextDelNum,
+                        deletedAt: deletedTimestamp,
+                        itemType: `งบการเงิน (${tx.category})`,
+                        itemSummary: `${tx.id}: ${tx.title}`,
+                        amount: Number(tx.amount),
+                        originalUpdater: tx.updatedBy || 'ไม่ระบุ',
+                        deletedBy: adminName,
+                        reason: reason
+                    });
+
+                    state.transactions = state.transactions.filter(t => t.id !== targetId);
+                }
+            } else if (targetType === 'project') {
+                const proj = state.projects.find(p => p.id === targetId);
+                if (proj) {
+                    state.deletionLogs.unshift({
+                        id: 'DEL-' + nextDelNum,
+                        deletedAt: deletedTimestamp,
+                        itemType: 'โครงการงบประมาณ',
+                        itemSummary: `${proj.id}: ${proj.name}`,
+                        amount: Number(proj.budget),
+                        originalUpdater: proj.updatedBy || 'ไม่ระบุ',
+                        deletedBy: adminName,
+                        reason: reason
+                    });
+
+                    state.projects = state.projects.filter(p => p.id !== targetId);
+                }
+            }
+
+            saveState();
+            closeDeleteModal();
+            renderAll();
+            showToast('ลบข้อมูลและบันทึกประวัติการลบพร้อมเหตุผลเรียบร้อยแล้ว');
+        }
+
+        // -------------------------------------------------------------------
+        // 9. MASTER RENDER & INITIALIZATION
+        // -------------------------------------------------------------------
+        function renderAll() {
+            renderBudgetTab();
+            renderFinanceTab();
+            lucide.createIcons();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initState();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
